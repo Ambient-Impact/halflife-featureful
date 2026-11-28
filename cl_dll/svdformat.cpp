@@ -292,8 +292,10 @@ std::string GetSvdFilePath(std::string model)
 	// Get model path relative to models dir, i.e. including any subdirectories.
 	fs::path model_path_rel(fs::relative(fs::path(model), fs::path("models")));
 
+	std::string cache_dir(SVD_CACHE_DIR);
+
 	return fs::path(
-		(std::string)SVD_CACHE_DIR + "/" + model_path_rel.c_str()
+		cache_dir + "/" + model_path_rel.c_str()
 	).replace_extension(
 		SVD_FILE_EXTENSION
 	).c_str();
@@ -536,9 +538,10 @@ SVD_ClearCacheDir
 void SVD_ClearCacheDir( void )
 {
 
+	std::string cache_path(SVD_CACHE_DIR);
+
 	fs::path cache_dir(
-		(std::string)gEngfuncs.pfnGetGameDirectory() + "/" +
-			(std::string)SVD_CACHE_DIR
+		(std::string)gEngfuncs.pfnGetGameDirectory() + "/" + cache_path
 	);
 
 	for (const auto& entry : fs::directory_iterator(cache_dir))
