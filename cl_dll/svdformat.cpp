@@ -296,7 +296,7 @@ std::string GetSvdFilePath(std::string model)
 
 	// Note: use .system_encoded_string() instead of .string() if/when C++26.
 	return fs::path(
-		cache_dir + "/" + std::string(model_path_rel)
+		cache_dir + "/" + model_path_rel.string()
 	).replace_extension(
 		SVD_FILE_EXTENSION
 	).string();
