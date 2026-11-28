@@ -294,11 +294,11 @@ std::string GetSvdFilePath(std::string model)
 
 	std::string cache_dir(SVD_CACHE_DIR);
 
-	return fs::path(
-		cache_dir + "/" + model_path_rel.c_str()
+	return std::string(fs::path(
+		cache_dir + "/" + std::string(model_path_rel)
 	).replace_extension(
 		SVD_FILE_EXTENSION
-	).c_str();
+	));
 
 }
 
