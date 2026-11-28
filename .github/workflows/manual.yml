@@ -41,8 +41,8 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            cc: gcc
-            cxx: g++
+            cc: gcc-9
+            cxx: g++-9
           - os: windows-latest
             cc: cl
             cxx: cl
