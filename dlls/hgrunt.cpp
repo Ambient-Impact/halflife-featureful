@@ -92,7 +92,6 @@ LINK_ENTITY_TO_CLASS( monster_human_grunt, CHGrunt )
 TYPEDESCRIPTION	CHGrunt::m_SaveData[] =
 {
 	DEFINE_FIELD( CHGrunt, m_flNextGrenadeCheck, FIELD_TIME ),
-	//DEFINE_FIELD( CHGrunt, m_flLastEnemySightTime, FIELD_TIME ), // don't save, go to zero
 	DEFINE_FIELD( CHGrunt, m_vecTossVelocity, FIELD_VECTOR ),
 	DEFINE_FIELD( CHGrunt, m_fThrowGrenade, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CHGrunt, m_fStanding, FIELD_BOOLEAN ),
@@ -1125,8 +1124,7 @@ void CHGrunt::Spawn()
 //=========================================================
 void CHGrunt::PrecacheHelper()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);// because we use the basemonster SWIPE animation event
 
 	PrecacheEquipmentDrop();
@@ -1502,7 +1500,7 @@ Schedule_t slGruntCombatFace[] =
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2,
 		0,
-		"Combat Face"
+		"Grunt Combat Face"
 	},
 };
 

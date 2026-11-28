@@ -1667,7 +1667,7 @@ void CBaseMonster::StartTask( Task_t *pTask )
 			if (CalcSuggestedSpot(&vecSpot))
 			{
 				UTIL_MakeVectors( pev->angles );
-				if( BuildRoute( vecSpot - gpGlobals->v_forward * SuggestedMinDist(0), bits_MF_TO_LOCATION, NULL ) )
+				if (MoveToLocation(GetSuggestedMovementActivity(ACT_WALK), 0, vecSpot - gpGlobals->v_forward * SuggestedMinDist(0)))
 				{
 					TaskComplete();
 				}
@@ -2109,6 +2109,7 @@ void CBaseMonster::StartTask( Task_t *pTask )
 		}
 	case TASK_FALL_TO_GROUND:
 		{
+			StartJumpFallTask();
 			break;
 		}
 	default:
@@ -2321,7 +2322,7 @@ Schedule_t *CBaseMonster::GetSchedule()
 		}
 	case MONSTERSTATE_NONE:
 		{
-			ALERT( at_aiconsole, "MONSTERSTATE IS NONE!\n" );
+			ALERT( at_aiconsole, "%s: MONSTERSTATE IS NONE!\n", STRING(pev->classname) );
 			break;
 		}
 	case MONSTERSTATE_IDLE:

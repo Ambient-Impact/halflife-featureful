@@ -334,9 +334,7 @@ void CFlockingFlyer::Spawn()
 //=========================================================
 void CFlockingFlyer::Precache()
 {
-	//PRECACHE_MODEL( "models/aflock.mdl" );
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(idleSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);
 }

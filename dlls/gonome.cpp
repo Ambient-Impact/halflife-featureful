@@ -81,7 +81,7 @@ void CGonomeGuts::Spawn()
 
 void CGonomeGuts::Precache()
 {
-	RegisterVisualAsMineOwn(gutsVisual);
+	PrecacheEntityResourcesWithOwnVisual(gutsVisual);
 	RegisterAndPrecacheSoundScript(spitTouchSoundScript, NPC::spitTouchSoundScript);
 	RegisterAndPrecacheSoundScript(spitHitSoundScript, NPC::spitHitSoundScript);
 }
@@ -655,8 +655,7 @@ void CGonome::Spawn()
 //=========================================================
 void CGonome::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	UTIL_PrecacheOther("gonomeguts", GetProjectileOverrides());
 

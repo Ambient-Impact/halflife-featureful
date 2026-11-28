@@ -182,8 +182,8 @@ void CRGrunt::Spawn()
 
 void CRGrunt::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel(DefaultGibModel());
+	PrecacheEntityResources();
+
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);
 
 	PrecacheEquipmentDrop();

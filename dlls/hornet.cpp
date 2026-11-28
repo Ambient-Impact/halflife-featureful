@@ -136,7 +136,7 @@ void CHornet::Spawn()
 
 void CHornet::Precache()
 {
-	RegisterVisualAsMineOwn(modelVisual);
+	PrecacheEntityResourcesWithOwnVisual(modelVisual);
 
 	RegisterAndPrecacheSoundScript(buzzSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);

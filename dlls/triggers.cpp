@@ -2107,7 +2107,7 @@ class CTriggerCounter : public CBaseTrigger
 public:
 	void Spawn() override;
 	void KeyValue( KeyValueData *pkvd ) override;
-	bool CalcNumber( CBaseEntity *pLocus, float* outResult );
+	bool CalcRatio( CBaseEntity *pLocus, float* outResult ) override;
 	void EXPORT CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
 	int		Save( CSave &save ) override;
@@ -2148,7 +2148,7 @@ void CTriggerCounter::KeyValue( KeyValueData *pkvd )
 		CBaseTrigger::KeyValue( pkvd );
 }
 
-bool CTriggerCounter::CalcNumber( CBaseEntity *pLocus, float* outResult )
+bool CTriggerCounter::CalcRatio( CBaseEntity *pLocus, float* outResult )
 {
 	*outResult = static_cast<float>(m_cTriggersLeft);
 	return true;
@@ -3981,8 +3981,6 @@ public:
 	int m_iCheckBehavior;
 	float m_fCheckInterval;
 
-	EHANDLE m_hActivator;
-
 	bool m_checkedFirstResult;
 	bool m_lastResult;
 	bool m_lastResultEvaluated;
@@ -3999,7 +3997,6 @@ TYPEDESCRIPTION	CTriggerCondition::m_SaveData[] =
 	DEFINE_FIELD( CTriggerCondition, m_iCheckType, FIELD_INTEGER ),
 	DEFINE_FIELD( CTriggerCondition, m_iCheckBehavior, FIELD_INTEGER ),
 	DEFINE_FIELD( CTriggerCondition, m_fCheckInterval, FIELD_FLOAT ),
-	DEFINE_FIELD( CTriggerCondition, m_hActivator, FIELD_EHANDLE ),
 	DEFINE_FIELD( CTriggerCondition, m_checkedFirstResult, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CTriggerCondition, m_lastResult, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CTriggerCondition, m_lastResultEvaluated, FIELD_BOOLEAN ),
@@ -6169,13 +6166,28 @@ void CMotionThread::MotionThink()
 
 	Vector vecTemp = g_vecZero;
 	Vector vecOld = g_vecZero;
+	CBaseEntity* pFoundEntity = nullptr;
 
 	if (m_iszPosition)
 	{
 		switch (m_iPosMode)
 		{
 		case POSMODE_SET: // set position
-			if (TryCalcLocus_Position( this, m_hLocus, STRING(m_iszPosition), vecTemp, !m_reportedPosError )) {
+			if (TryCalcLocus_Position( this, m_hLocus, STRING(m_iszPosition), vecTemp, !m_reportedPosError, &pFoundEntity )) {
+
+				if (pFoundEntity && pFoundEntity->pev->movetype == MOVETYPE_PUSH && vecTemp == pFoundEntity->pev->origin)
+				{
+					if (ENTINDEX(pFoundEntity->edict()) >= ENTINDEX(edict()))
+					{
+						float movetime = gpGlobals->frametime;
+						const float thinktime = pFoundEntity->pev->nextthink;
+						if (thinktime < pFoundEntity->pev->ltime + movetime)
+							movetime = Q_max(thinktime - pFoundEntity->pev->ltime, 0.0f);
+
+						vecTemp += pFoundEntity->pev->velocity * movetime;
+					}
+				}
+
 				printAffect("DEBUG: Set origin", m_hTarget->pev->origin, vecTemp);
 				UTIL_AssignOrigin(m_hTarget, vecTemp);
 			}
@@ -8152,7 +8164,6 @@ public:
 	int Restore(CRestore &restore) override;
 	static  TYPEDESCRIPTION m_SaveData[];
 
-	float m_flHeight;
 	string_t m_triggerOnJump;
 
 	static const NamedSoundScript jumpSelfSoundScript;
@@ -8163,7 +8174,6 @@ LINK_ENTITY_TO_CLASS( trigger_jump, CTriggerJump )
 
 TYPEDESCRIPTION CTriggerJump::m_SaveData[] =
 {
-	DEFINE_FIELD(CTriggerJump, m_flHeight, FIELD_FLOAT),
 	DEFINE_FIELD(CTriggerJump, m_triggerOnJump, FIELD_STRING),
 };
 IMPLEMENT_SAVERESTORE(CTriggerJump, CBaseTrigger);

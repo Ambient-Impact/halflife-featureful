@@ -175,8 +175,7 @@ void CHWGrunt::Spawn()
 
 void CHWGrunt::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript, CHGrunt::painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, CHGrunt::dieSoundScript);
@@ -639,6 +638,7 @@ DEFINE_CUSTOM_SCHEDULES( CHWGrunt )
 	slHWGruntContinueRangeAttack,
 	slHWGruntSpindown,
 	slHWGruntRepel,
+	slHWGruntSuppressingRangeAttack,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CHWGrunt, CFollowingMonster )

@@ -291,7 +291,6 @@ public:
 	int	PrimaryAmmoIndex() const;
 	int	SecondaryAmmoIndex() const;
 	const char* AmmoName(const char* defaultAmmoName);
-	const char* SecondaryAmmoName(const char* defaultAmmoName);
 
 	void PrintState();
 
@@ -431,7 +430,7 @@ public:
 	void HitShake();
 	void DoHitWorld(const TraceResult& tr, const Vector& vecSrc, const Vector& vecEnd, bool altMode);
 	bool Swing(bool fFirst);
-	void BigSwing();
+	bool BigSwing();
 
 	bool CanRechargeAmmo();
 	void UpdateRechargeTime(bool altMode);
@@ -439,6 +438,7 @@ public:
 	float GetMaxSpeed() override;
 	void OnPlayerAttackCapabilityChanged(bool enabled) override;
 	void ResetOnRemoveAsActive() override;
+	virtual void ToolUsePrevented() {}
 	CConfigurableWeapon *MyConfigurableWeaponPointer() override { return this; }
 
 	void UpdateTape();

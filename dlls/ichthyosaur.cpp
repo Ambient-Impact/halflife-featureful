@@ -321,7 +321,7 @@ Schedule_t slTwitchDie[] =
 		ARRAYSIZE( tlTwitchDie ),
 		0,
 		0,
-		"Die"
+		"Ichthyosaur Die"
 	},
 };
 
@@ -531,8 +531,7 @@ void CIchthyosaur::Spawn()
 //=========================================================
 void CIchthyosaur::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(idleSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);

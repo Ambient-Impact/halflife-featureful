@@ -1262,8 +1262,6 @@ void CBasePlayer::RemoveAllItems( int stripFlags )
 {
 	RemoveAllWeapons();
 
-	ReleaseTank();
-
 	m_iTrain = TRAIN_NEW; // turn off train
 
 	if (FBitSet(stripFlags, STRIP_SUITLIGHT)) {
@@ -1980,6 +1978,7 @@ void CBasePlayer::StartObserver( Vector vecPosition, Vector vecViewAngle )
 		WRITE_STRING( "" );
 	MESSAGE_END();
 
+	ReleaseTank();
 	// Remove all the player's stuff
 	RemoveAllItems( STRIP_ALL_ITEMS );
 
@@ -3038,6 +3037,8 @@ void CBasePlayer::PreThink()
 
 				if (m_pActiveItem)
 					m_pActiveItem->Deploy();
+
+				m_pClientActiveItem = nullptr;
 
 				m_adrenalineEndTime = gpGlobals->time + GetSkillValue("adrenaline_duration");
 				m_adrenalineDeathSaves = static_cast<int>(GetSkillValue("adrenaline_deathsaves"));

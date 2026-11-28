@@ -307,8 +307,7 @@ void CLeech::DeathSound()
 
 void CLeech::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);

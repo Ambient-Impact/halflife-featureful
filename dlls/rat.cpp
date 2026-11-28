@@ -95,8 +95,7 @@ void CRat::Spawn()
 //=========================================================
 void CRat::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 }
 
 //=========================================================

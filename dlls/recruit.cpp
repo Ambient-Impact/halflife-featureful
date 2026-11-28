@@ -44,8 +44,7 @@ const NamedSoundScript CRecruit::dieSoundScript = {
 
 void CRecruit::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	TalkInit();

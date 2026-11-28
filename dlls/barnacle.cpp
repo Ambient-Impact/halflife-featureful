@@ -464,8 +464,7 @@ void CBarnacle::WaitTillDead()
 //=========================================================
 void CBarnacle::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(alertSoundScript);//happy, lifting food up
 	RegisterAndPrecacheSoundScript(biteSoundScript);//just got food to mouth

@@ -315,8 +315,7 @@ void CArcher::SwitchArcherState()
 
 void CArcher::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(biteSoundScript);
 	RegisterAndPrecacheSoundScript(idleSoundScript);

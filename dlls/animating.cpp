@@ -34,6 +34,7 @@ TYPEDESCRIPTION	CBaseAnimating::m_SaveData[] =
 	DEFINE_FIELD( CBaseAnimating, m_flLastEventCheck, FIELD_TIME ),
 	DEFINE_FIELD( CBaseAnimating, m_fSequenceFinished, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CBaseAnimating, m_fSequenceLoops, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CBaseAnimating, m_minAnimEventFrame, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CBaseAnimating, CBaseDelay )
@@ -140,6 +141,21 @@ int CBaseAnimating::LookupSequence( const char *label )
 	return ::LookupSequence( pmodel, label );
 }
 
+const char *CBaseAnimating::GetSequenceName( int iSequence )
+{
+	if (iSequence == -1)
+	{
+		return nullptr;
+	}
+
+	void* pmodel = GET_MODEL_PTR(edict());
+
+	if (!pmodel)
+		return nullptr;
+
+	return ::GetSequenceName( pmodel, iSequence );
+}
+
 //=========================================================
 //=========================================================
 void CBaseAnimating::ResetSequenceInfo()
@@ -175,12 +191,8 @@ void CBaseAnimating::DispatchAnimEvents( float flInterval )
 	MonsterEvent_t	event;
 
 	void *pmodel = GET_MODEL_PTR( ENT( pev ) );
-
-	if( !pmodel )
-	{
-		ALERT( at_aiconsole, "Gibbed %s is thinking!\n", STRING(pev->classname) );
+	if (!pmodel)
 		return;
-	}
 
 	float flStart, flEnd;
 	if (anim_dispatch_fix.value)
@@ -291,13 +303,6 @@ int CBaseAnimating::FindTransition( int iEndingSequence, int iGoalSequence, int 
 	}
 
 	return ::FindTransition( pmodel, iEndingSequence, iGoalSequence, piDir );
-}
-
-//=========================================================
-//=========================================================
-void CBaseAnimating::GetAutomovement( Vector &origin, Vector &angles, float flInterval )
-{
-
 }
 
 void CBaseAnimating::SetBodygroup( int iGroup, int iValue )

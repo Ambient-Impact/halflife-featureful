@@ -215,7 +215,7 @@ Schedule_t slBaRangeAttack1[] =
 		bits_COND_NOFIRE |
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
-		"Range Attack1"
+		"Barney Range Attack1"
 	},
 };
 
@@ -493,8 +493,7 @@ bool CBarney::HasGun()
 
 void CBarney::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
@@ -848,8 +847,7 @@ void COtis::SetGunState(int gunState)
 
 void COtis::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(fireDesertEagleSoundScript, NPC::desertEagleSoundScript);
 	RegisterAndPrecacheSoundScript(painSoundScript, CBarney::painSoundScript);
@@ -1037,8 +1035,7 @@ void CBarniel::Spawn()
 
 void CBarniel::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
@@ -1228,8 +1225,7 @@ void CKate::Spawn()
 
 void CKate::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);

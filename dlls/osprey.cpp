@@ -46,6 +46,7 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/osprey.mdl"; }
+	const char* DefaultGibModel() override { return "models/osprey_bodygibs.mdl"; }
 	float DefaultHealth() override { return GetSkillValue("osprey"); }
 	void KeyValue(KeyValueData* pkvd) override;
 	const char* DefaultDisplayName() override { return "Osprey"; }
@@ -86,7 +87,6 @@ public:
 		return m_pfnThink == &COsprey::HoverThink || m_pfnThink == &COsprey::DeployThink;
 	}
 
-	CBaseEntity *m_pGoalEnt;
 	Vector m_vel1;
 	Vector m_vel2;
 	Vector m_pos1;
@@ -114,7 +114,6 @@ public:
 	int m_iPitch;
 
 	int m_iTailGibs;
-	int m_iBodyGibs;
 	int m_iEngineGibs;
 
 	int m_iDoLeftSmokePuff;
@@ -144,23 +143,13 @@ public:
 	static const NamedVisual blastCircleVisual;
 
 protected:
-	void PrecacheImpl(const char* tailGibs, const char* bodyGibs, const char* engineGibs);
+	void PrecacheImpl(const char* tailGibs, const char* engineGibs);
 	virtual const char* TrooperName();
 	bool HasCustomRotorVolume() const {
 		return m_rotorVolume > 0.0f && m_rotorVolume <= 1.0f;
 	}
-	float RotorVolume() const {
-		if (HasCustomRotorVolume())
-		{
-			return m_rotorVolume;
-		}
-		return VOL_NORM;
-	}
 	bool HasCustomAttenuation() const {
 		return m_soundAttenuation > 0.0f;
-	}
-	float RotorAttenuation() const {
-		return HasCustomAttenuation() ? m_soundAttenuation : 0.15f;
 	}
 	void SetRotorSoundParams(SoundScriptParamOverride& param)
 	{
@@ -168,7 +157,7 @@ protected:
 		{
 			param.OverrideVolumeAbsolute(m_rotorVolume);
 		}
-		if (m_soundAttenuation > 0.0f)
+		if (HasCustomAttenuation())
 		{
 			param.OverrideAttenuationAbsolute(m_soundAttenuation);
 		}
@@ -179,7 +168,6 @@ LINK_ENTITY_TO_CLASS( monster_osprey, COsprey )
 
 TYPEDESCRIPTION	COsprey::m_SaveData[] =
 {
-	DEFINE_FIELD( COsprey, m_pGoalEnt, FIELD_CLASSPTR ),
 	DEFINE_FIELD( COsprey, m_vel1, FIELD_VECTOR ),
 	DEFINE_FIELD( COsprey, m_vel2, FIELD_VECTOR ),
 	DEFINE_FIELD( COsprey, m_pos1, FIELD_POSITION_VECTOR ),
@@ -312,14 +300,14 @@ void COsprey::Spawn()
 
 void COsprey::Precache()
 {
-	PrecacheImpl("models/osprey_tailgibs.mdl", "models/osprey_bodygibs.mdl", "models/osprey_enginegibs.mdl");
+	PrecacheImpl("models/osprey_tailgibs.mdl", "models/osprey_enginegibs.mdl");
 }
 
-void COsprey::PrecacheImpl(const char* tailGibs, const char* bodyGibs, const char* engineGibs)
+void COsprey::PrecacheImpl(const char* tailGibs, const char* engineGibs)
 {
 	PrecacheChildren(TrooperName(), m_reverseRelationship);
 
-	PrecacheMyModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(rotorSoundScript);
 	RegisterAndPrecacheSoundScript(painSoundScript);
@@ -332,7 +320,6 @@ void COsprey::PrecacheImpl(const char* tailGibs, const char* bodyGibs, const cha
 	RegisterVisual(NPC::ropeVisual);
 
 	m_iTailGibs = PRECACHE_MODEL( tailGibs );
-	m_iBodyGibs = PRECACHE_MODEL( bodyGibs );
 	m_iEngineGibs = PRECACHE_MODEL( engineGibs );
 }
 
@@ -1233,6 +1220,7 @@ class CBlkopOsprey : public COsprey
 public:
 	void Precache() override;
 	const char* DefaultModel() override { return "models/blkop_osprey.mdl"; }
+	const char* DefaultGibModel() override { return "models/blkop_bodygibs.mdl"; }
 	float DefaultHealth() override { return GetSkillValue("blkopsosprey"); }
 	void PrepareGruntBeforeSpawn(CBaseEntity* pGrunt) override;
 	int	DefaultClassify() override
@@ -1249,7 +1237,7 @@ LINK_ENTITY_TO_CLASS( monster_blkop_osprey, CBlkopOsprey )
 
 void CBlkopOsprey::Precache()
 {
-	PrecacheImpl("models/blkop_tailgibs.mdl", "models/blkop_bodygibs.mdl", "models/blkop_enginegibs.mdl");
+	PrecacheImpl("models/blkop_tailgibs.mdl", "models/blkop_enginegibs.mdl");
 }
 
 void CBlkopOsprey::PrepareGruntBeforeSpawn(CBaseEntity *pGrunt)

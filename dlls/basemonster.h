@@ -153,6 +153,7 @@ public:
 	
 	int m_iClass;
 	string_t m_gibModel;
+	int m_iBodyGibs; // gib model index
 
 	bool m_reverseRelationship;
 	bool m_leaping;
@@ -246,6 +247,7 @@ public:
 
 	bool FHaveSchedule();
 	bool FScheduleValid();
+	void DiscardScheduleState();
 	void ClearSchedule();
 	bool FScheduleDone();
 	void ChangeSchedule(Schedule_t *pNewSchedule , bool isSuggested = false);
@@ -487,7 +489,7 @@ public:
 
 	const char* MyNonDefaultGibModel();
 	Visual MyGibVisual();
-	int PrecacheMyGibModel( const char* model = nullptr );
+	int PrecacheMyGibModel();
 	void SetMyBloodColor( int defaultBloodColor );
 	void SetMyFieldOfView(const float defaultFieldOfView );
 
@@ -561,6 +563,7 @@ public:
 	void SetRightAngleJump(const Vector& velocity, const Vector& target);
 	void ResetCurrentJump();
 	void MakeCurrentJump();
+	void StartJumpFallTask();
 	void HandleJumpFallTask(const Vector* target, bool allowAttack);
 
 	virtual int DefaultChaseEnemyFailedPolicy() {
@@ -623,6 +626,8 @@ public:
 	float m_flNextJump;
 	Vector m_vecJumpVelocity;
 	Vector m_vecJumpTarget;
+	Vector m_vecFallPrevOrigin;
+	float m_fallStartTime;
 	bool m_doingRightAngleJump;
 	bool m_appliedJumpVelocity;
 

@@ -862,8 +862,7 @@ void CBigMomma::Spawn()
 //=========================================================
 void CBigMomma::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(alertSoundScript);
 	RegisterAndPrecacheSoundScript(painSoundScript);
@@ -1407,7 +1406,7 @@ void CBMortar::Spawn()
 
 void CBMortar::Precache()
 {
-	RegisterVisualAsMineOwn(mortarVisual);// spit projectile.
+	PrecacheEntityResourcesWithOwnVisual(mortarVisual);// spit projectile.
 	RegisterVisual( mortarSprayVisual );// client side spittle.
 
 	RegisterAndPrecacheSoundScript(spitTouchSoundScript, NPC::spitTouchSoundScript);

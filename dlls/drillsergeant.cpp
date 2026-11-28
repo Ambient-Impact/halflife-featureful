@@ -45,8 +45,7 @@ const NamedSoundScript CDrillSergeant::dieSoundScript = {
 
 void CDrillSergeant::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	TalkInit();

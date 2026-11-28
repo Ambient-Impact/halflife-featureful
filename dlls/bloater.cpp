@@ -125,8 +125,7 @@ void CBloater::Spawn()
 //=========================================================
 void CBloater::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 }	
 
 //=========================================================
@@ -445,8 +444,7 @@ void CFloater::Spawn()
 
 void CFloater::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterVisual(blowSprayVisual);
 	RegisterVisual(blowVisual);

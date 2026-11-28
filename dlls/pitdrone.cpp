@@ -112,7 +112,7 @@ void CPitdroneSpike::Spawn()
 
 void CPitdroneSpike::Precache()
 {
-	RegisterVisualAsMineOwn(spikeVisual);
+	PrecacheEntityResourcesWithOwnVisual(spikeVisual);
 	RegisterAndPrecacheSoundScript(hitWorldSoundScript);
 	RegisterAndPrecacheSoundScript(hitBodySoundScript);
 	RegisterVisual(trailVisual);
@@ -641,8 +641,7 @@ void CPitdrone::Spawn()
 //=========================================================
 void CPitdrone::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel(DefaultGibModel());
+	PrecacheEntityResources();
 	RegisterVisual(tinySpitVisual);// client side spittle.
 
 	RegisterAndPrecacheSoundScript(idleSoundScript);
@@ -1164,7 +1163,6 @@ class CDeadPitdrone : public CDeadMonster
 {
 public:
 	void Spawn() override;
-	void Precache() override;
 	const char* DefaultModel() override { return "models/pit_drone.mdl"; }
 	float DefaultHealth() override { return GetSkillValue("pitdrone_health")/2; }
 	int	DefaultClassify() override { return	CLASS_RACEX_PREDATOR; }
@@ -1184,12 +1182,6 @@ const char* CDeadPitdrone::getPos(int pos) const
 }
 
 LINK_ENTITY_TO_CLASS( monster_pitdrone_dead, CDeadPitdrone )
-
-void CDeadPitdrone::Precache()
-{
-	PrecacheMyModel();
-	PrecacheMyGibModel(DefaultGibModel());
-}
 
 void CDeadPitdrone::Spawn()
 {

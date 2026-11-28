@@ -92,10 +92,6 @@ static Vector TraceBottom(const Vector& pos, edict_t* pIgnore, float deepness = 
 }
 
 // Global Savedata for monster
-// UNDONE: Save schedule data?  Can this be done?  We may
-// lose our enemy pointer or other data (goal ent, target, etc)
-// that make the current schedule invalid, perhaps it's best
-// to just pick a new one when we start up again.
 TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 {
 	DEFINE_FIELD( CBaseMonster, m_hEnemy, FIELD_EHANDLE ),
@@ -114,14 +110,12 @@ TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 	DEFINE_FIELD( CBaseMonster, m_IdealMonsterState, FIELD_INTEGER ),
 	DEFINE_FIELD( CBaseMonster, m_iTaskStatus, FIELD_INTEGER ),
 
-	//Schedule_t			*m_pSchedule;
-
 	DEFINE_FIELD( CBaseMonster, m_iScheduleIndex, FIELD_INTEGER ),
 	DEFINE_FIELD( CBaseMonster, m_afConditions, FIELD_INTEGER ),
 	//WayPoint_t			m_Route[ ROUTE_SIZE ];
-	//DEFINE_FIELD( CBaseMonster, m_movementGoal, FIELD_INTEGER ),
+	DEFINE_FIELD( CBaseMonster, m_movementGoal, FIELD_INTEGER ),
 	//DEFINE_FIELD( CBaseMonster, m_iRouteIndex, FIELD_INTEGER ),
-	//DEFINE_FIELD( CBaseMonster, m_moveWaitTime, FIELD_FLOAT ),
+	DEFINE_FIELD( CBaseMonster, m_moveWaitTime, FIELD_FLOAT ),
 
 	DEFINE_FIELD( CBaseMonster, m_vecMoveGoal, FIELD_POSITION_VECTOR ),
 	DEFINE_FIELD( CBaseMonster, m_movementActivity, FIELD_INTEGER ),
@@ -173,7 +167,7 @@ TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 
 	DEFINE_FIELD( CBaseMonster, m_suggestedSchedule, FIELD_SHORT ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleEntity, FIELD_EHANDLE ),
-	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleOrigin, FIELD_VECTOR ),
+	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleOrigin, FIELD_POSITION_VECTOR ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleMinDist, FIELD_FLOAT ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleMaxDist, FIELD_FLOAT ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleFlags, FIELD_INTEGER ),
@@ -196,28 +190,86 @@ TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 
 	DEFINE_FIELD( CBaseMonster, m_flNextJump, FIELD_TIME ),
 	DEFINE_FIELD( CBaseMonster, m_vecJumpVelocity, FIELD_VECTOR ),
-	DEFINE_FIELD( CBaseMonster, m_vecJumpTarget, FIELD_VECTOR ),
+	DEFINE_FIELD( CBaseMonster, m_vecJumpTarget, FIELD_POSITION_VECTOR ),
 	DEFINE_FIELD( CBaseMonster, m_doingRightAngleJump, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CBaseMonster, m_appliedJumpVelocity, FIELD_BOOLEAN ),
 
 	DEFINE_FIELD( CBaseMonster, m_flNextIdleTime, FIELD_TIME ),
 };
 
-//IMPLEMENT_SAVERESTORE( CBaseMonster, CBaseToggle )
+const short AI_EXTENDED_SAVE_HEADER_VERSION = 1;
+
+struct AIExtendedSaveHeader_t
+{
+	short version{AI_EXTENDED_SAVE_HEADER_VERSION};
+	unsigned flags{0};
+	char szSchedule[128] = {0};
+	CRC32_t scheduleCrc;
+	char szSequence[128] = {0};
+};
+
+
+enum AIExtendedSaveHeaderFlags_t
+{
+	AIESH_HAD_ENEMY		= 0x01,
+	AIESH_HAD_TARGET	= 0x02,
+};
+
+TYPEDESCRIPTION	gAIScheduleSaveData[] =
+{
+	DEFINE_FIELD( AIExtendedSaveHeader_t, version, FIELD_SHORT ),
+	DEFINE_FIELD( AIExtendedSaveHeader_t, flags, FIELD_INTEGER ),
+	DEFINE_ARRAY( AIExtendedSaveHeader_t, szSchedule, FIELD_CHARACTER, 128 ),
+	DEFINE_FIELD( AIExtendedSaveHeader_t, scheduleCrc, FIELD_INTEGER ),
+	DEFINE_ARRAY( AIExtendedSaveHeader_t, szSequence, FIELD_CHARACTER, 128 ),
+};
 
 int CBaseMonster::Save( CSave &save )
 {
 	if( !CBaseToggle::Save( save ) )
 		return 0;
+
+	AIExtendedSaveHeader_t saveHeader;
+
+	if ( m_hEnemy )
+		saveHeader.flags |= AIESH_HAD_ENEMY;
+	if ( m_hTargetEnt )
+		saveHeader.flags |= AIESH_HAD_TARGET;
+
+	if ( m_pSchedule )
+	{
+		const char *pszSchedule = m_pSchedule->pName;
+
+		ASSERT( strlen( pszSchedule ) < sizeof( saveHeader.szSchedule ) - 1 );
+		strncpy( saveHeader.szSchedule, pszSchedule, sizeof( saveHeader.szSchedule ) - 1 );
+		saveHeader.szSchedule[sizeof(saveHeader.szSchedule) - 1] = 0;
+
+		CRC32_INIT( &saveHeader.scheduleCrc );
+		CRC32_PROCESS_BUFFER( &saveHeader.scheduleCrc, (void *)m_pSchedule->pTasklist, m_pSchedule->cTasks * sizeof(Task_t) );
+		CRC32_FINAL( saveHeader.scheduleCrc );
+	}
+	else
+	{
+		saveHeader.szSchedule[0] = 0;
+		saveHeader.scheduleCrc = 0;
+	}
+
+	if (pev->sequence >= 0 && pev->modelindex && !FStringNull(pev->model) && *STRING(pev->model) != '*' && GET_MODEL_PTR(edict()))
+	{
+		const char *pszSequenceName = GetSequenceName( pev->sequence );
+		if ( pszSequenceName && *pszSequenceName )
+		{
+			strncpyEnsureTermination(saveHeader.szSequence, pszSequenceName);
+		}
+	}
+
+	save.WriteFields( "AISaveHeader", &saveHeader, gAIScheduleSaveData, ARRAYSIZE(gAIScheduleSaveData) );
+
 	return save.WriteFields( "CBaseMonster", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
 }
 
-int CBaseMonster::Restore( CRestore &restore )
+void CBaseMonster::DiscardScheduleState()
 {
-	if( !CBaseToggle::Restore( restore ) )
-		return 0;
-	int status = restore.ReadFields( "CBaseMonster", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
-
 	// We don't save/restore routes yet
 	RouteClear();
 
@@ -232,8 +284,76 @@ int CBaseMonster::Restore( CRestore &restore )
 	if( m_hEnemy == 0 )
 		m_afConditions = 0;
 
+	// went across a transition and lost my m_pCine
+	bool bLostScript = ( m_MonsterState == MONSTERSTATE_SCRIPT && m_pCine == NULL );
+	if ( bLostScript )
+	{
+		// UNDONE: Do something better here?
+		// for now, just go back to idle and let the AI figure out what to do.
+		SetState( MONSTERSTATE_IDLE );
+		m_IdealMonsterState = MONSTERSTATE_IDLE;
+		ALERT( at_console, "Scripted Sequence stripped on level transition for %s\n", STRING(pev->targetname) );
+	}
+}
+
+int CBaseMonster::Restore( CRestore &restore )
+{
+	AIExtendedSaveHeader_t saveHeader;
+
+	// do a normal restore
+	if ( !CBaseToggle::Restore(restore) )
+		return 0;
+
+	restore.ReadFields( "AISaveHeader", &saveHeader, gAIScheduleSaveData, ARRAYSIZE(gAIScheduleSaveData) );
+
+	int status = restore.ReadFields( "CBaseMonster", this, m_SaveData, ARRAYSIZE(m_SaveData) );
+
+	bool bLostSequence = false;
+	if ( saveHeader.szSequence[0] && GET_MODEL_PTR(edict()) )
+	{
+		pev->sequence = LookupSequence( saveHeader.szSequence );
+		if ( pev->sequence < 0 )
+		{
+			ALERT( at_console, "%s: discarding missing sequence %s on load.\n", STRING(pev->classname), saveHeader.szSequence );
+			pev->sequence = 0;
+			bLostSequence = true;
+		}
+	}
+
+	bool bLostScript = ( m_MonsterState == MONSTERSTATE_SCRIPT && m_pCine == NULL );
+	bool bDiscardScheduleState = ( bLostScript ||
+								  bLostSequence ||
+								  saveHeader.szSchedule[0] == 0 ||
+								  saveHeader.version != AI_EXTENDED_SAVE_HEADER_VERSION ||
+								  ( (saveHeader.flags & AIESH_HAD_ENEMY) && !m_hEnemy ) ||
+								  ( (saveHeader.flags & AIESH_HAD_TARGET) && !m_hTargetEnt ) );
+
+	if ( !bDiscardScheduleState )
+	{
+		m_pSchedule = ScheduleFromName( saveHeader.szSchedule );
+		if ( m_pSchedule )
+		{
+			CRC32_t scheduleCrc;
+			CRC32_INIT( &scheduleCrc );
+			CRC32_PROCESS_BUFFER( &scheduleCrc, (void *)m_pSchedule->pTasklist, m_pSchedule->cTasks * sizeof(Task_t) );
+			CRC32_FINAL( scheduleCrc );
+
+			if ( scheduleCrc != saveHeader.scheduleCrc )
+			{
+				m_pSchedule = NULL;
+			}
+		}
+	}
+
+	if ( !m_pSchedule )
+		bDiscardScheduleState = true;
+
+	if ( bDiscardScheduleState )
+		DiscardScheduleState();
+
 	return status;
 }
+
 
 //=========================================================
 // Eat - makes a monster full for a little while.
@@ -4137,6 +4257,8 @@ void CBaseMonster::PrecacheEntTemplateResources()
 {
 	CBaseToggle::PrecacheEntTemplateResources();
 
+	m_iBodyGibs = PrecacheMyGibModel();
+
 	bool canCloak = false;
 
 	const EntTemplate* entTemplate = GetMyEntTemplate();
@@ -4924,15 +5046,17 @@ Visual CBaseMonster::MyGibVisual()
 	return result;
 }
 
-int CBaseMonster::PrecacheMyGibModel(const char *model)
+int CBaseMonster::PrecacheMyGibModel()
 {
 	const char* nonDefaultModel = MyNonDefaultGibModel();
 	if (nonDefaultModel)
 	{
 		return PRECACHE_MODEL(nonDefaultModel);
 	}
-	if (model)
-		return PRECACHE_MODEL(model);
+
+	const char* defaultModel = DefaultGibModel();
+	if (defaultModel)
+		return PRECACHE_MODEL(defaultModel);
 	return 0;
 }
 
@@ -5970,6 +6094,12 @@ void CBaseMonster::MakeCurrentJump()
 	m_appliedJumpVelocity = true;
 }
 
+void CBaseMonster::StartJumpFallTask()
+{
+	m_vecFallPrevOrigin = pev->origin;
+	m_fallStartTime = gpGlobals->time;
+}
+
 void CBaseMonster::HandleJumpFallTask(const Vector* target, bool allowAttack)
 {
 	if (target)
@@ -6025,11 +6155,21 @@ void CBaseMonster::HandleJumpFallTask(const Vector* target, bool allowAttack)
 
 		SetYawSpeed();
 	}
+
 	if (FBitSet(pev->flags, FL_ONGROUND) || (pev->waterlevel > WL_Feet && pev->velocity.IsLengthLessThan(1.0f)))
 	{
 		ResetCurrentJump();
 		TaskComplete();
 	}
+	else if (m_vecFallPrevOrigin == pev->origin && gpGlobals->time >= m_fallStartTime + 1.0f)
+	{
+		ALERT(at_aiconsole, "%s: may stuck in fall\n", STRING(pev->classname));
+		DROP_TO_FLOOR( ENT(pev) );
+		ResetCurrentJump();
+		TaskComplete();
+	}
+
+	m_vecFallPrevOrigin = pev->origin;
 }
 
 int CBaseMonster::ChaseEnemyFailedPolicy()
@@ -6100,8 +6240,7 @@ void CDeadMonster::KeyValue( KeyValueData *pkvd )
 
 void CDeadMonster::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 }
 
 void CDeadMonster::SpawnHelper(int bloodColor)

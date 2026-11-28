@@ -696,8 +696,7 @@ void CTor::Precache()
 {
 	CFollowingMonster::Precache();
 
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(idleSoundScript);

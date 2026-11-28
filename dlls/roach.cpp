@@ -187,8 +187,7 @@ void CRoach::Spawn()
 //=========================================================
 void CRoach::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(walkSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);

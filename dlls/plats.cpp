@@ -2641,7 +2641,6 @@ LINK_ENTITY_TO_CLASS(trainthinker, CTrainThinker)
 class CSpriteTrain : public CFuncTrain
 {
 public:
-
 	void Spawn() override;
 	void Precache() override;
 	void Animate( float frames );
@@ -2675,13 +2674,10 @@ void CSpriteTrain::Spawn()
 	pev->movetype = MOVETYPE_PUSH;
 	pev->effects = 0;
 
+	SetMyModel();
 	if (FStringNull(pev->model))
 	{
 		ALERT(at_console, "Spawning %s without model!\n", STRING(pev->classname));
-	}
-	else
-	{
-		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	}
 
 	if (!pev->rendermode)
@@ -2701,8 +2697,7 @@ void CSpriteTrain::Spawn()
 
 void CSpriteTrain::Precache()
 {
-	if (!FStringNull(pev->model))
-		PRECACHE_MODEL( STRING( pev->model ) );
+	PrecacheEntityResources();
 	if (!FStringNull(pev->noiseMovement))
 		PRECACHE_SOUND( STRING(pev->noiseMovement) );
 	if (!FStringNull(pev->noiseStopMoving))
@@ -2737,6 +2732,7 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	void KeyValue(KeyValueData *pkvd) override;
+	void SetObjectCollisionBox() override;
 	void AdvanceAnimation();
 	void Next() override;
 	void TrainThink() override;
@@ -2777,13 +2773,10 @@ void CModelTrain::Spawn()
 
 	pev->solid = SOLID_BBOX;
 
+	SetMyModel();
 	if (FStringNull(pev->model))
 	{
 		ALERT(at_console, "Spawning %s without model!\n", STRING(pev->classname));
-	}
-	else
-	{
-		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	}
 	UTIL_SetSize( pev, pev->mins, pev->maxs );
 	UTIL_SetOrigin( pev, pev->origin );
@@ -2798,8 +2791,7 @@ void CModelTrain::Spawn()
 
 void CModelTrain::Precache()
 {
-	if (!FStringNull(pev->model))
-		PRECACHE_MODEL( STRING( pev->model ) );
+	PrecacheEntityResources();
 	if (!FStringNull(pev->noiseMovement))
 		PRECACHE_SOUND( STRING(pev->noiseMovement) );
 	if (!FStringNull(pev->noiseStopMoving))
@@ -2835,6 +2827,21 @@ void CModelTrain::KeyValue(KeyValueData *pkvd)
 	}
 	else
 		CFuncTrain::KeyValue(pkvd);
+}
+
+void CModelTrain::SetObjectCollisionBox()
+{
+	Vector mins, maxs;
+	if (ExtractBbox(pev->sequence, mins, maxs))
+	{
+		const float scale = pev->scale > 0.0f ? pev->scale : 1.0f;
+		pev->absmin = pev->origin + mins * scale;
+		pev->absmax = pev->origin + maxs * scale;
+	}
+	else
+	{
+		CFuncTrain::SetObjectCollisionBox();
+	}
 }
 
 void CModelTrain::AdvanceAnimation()

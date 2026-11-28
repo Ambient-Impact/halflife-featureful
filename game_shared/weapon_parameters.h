@@ -317,6 +317,20 @@ struct WeaponSoundScript
 	const char* Wave(int index) const;
 };
 
+template<>
+inline WeaponSoundScript& WeaponModeValue<WeaponSoundScript>::Materialize(bool altMode)
+{
+	if (altMode)
+	{
+		if (!alt.has_value())
+		{
+			alt = WeaponSoundScript{main.channel};
+		}
+		return *alt;
+	}
+	return main;
+}
+
 struct PlayerMovementConditions
 {
 	static PlayerMovementConditions InAir() {
@@ -839,6 +853,7 @@ struct WeaponParameters
 	WeaponSoundScript toolDenySound{CHAN_WEAPON};
 	float toolDelayAfterDeny{0.1f};
 	std::string toolDenyMessage;
+	bool toolAllowOutOfZone{false};
 	int toolIndex{-1};
 
 	WeaponModeValue<AbsoluteValueOrFactor> playerMaxSpeed;

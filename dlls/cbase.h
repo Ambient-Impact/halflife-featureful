@@ -364,7 +364,7 @@ public:
 	virtual int Save( CSave &save );
 	virtual int Restore( CRestore &restore );
 	virtual int ObjectCaps() { return FCAP_ACROSS_TRANSITION; }
-	virtual void Activate();
+	virtual void Activate() {}
 
 	// Setup the object->object collision box (pev->mins / pev->maxs is the object->world collision box)
 	virtual void SetObjectCollisionBox();
@@ -527,8 +527,9 @@ public:
 	const Visual* MyOwnVisual();
 	const char* MyOwnModel();
 	void SetMyModel();
-	void PrecacheMyModel();
 	void PrecacheRegenAndPowerShield();
+	void PrecacheEntityResources();
+	void PrecacheEntityResourcesWithOwnVisual(const NamedVisual &visual);
 
 	// allow engine to allocate instance data
 	void *operator new( size_t stAllocateBlock, entvars_t *pev )
@@ -895,6 +896,7 @@ public:
 	virtual int LookupJumpActivity() { return LookupActivity(ACT_IDLE); }
 	int LookupActivityHeaviest( int activity );
 	int LookupSequence( const char *label );
+	const char *GetSequenceName( int iSequence );
 	void ResetSequenceInfo();
 	void DispatchAnimEvents( float flFutureInterval = 0.1 ); // Handle events that have happend since last time called up until X seconds into the future
 	virtual void HandleAnimEvent( MonsterEvent_t *pEvent ) { return; }
@@ -902,7 +904,6 @@ public:
 	void InitBoneControllers();
 	float SetBlending( int iBlender, float flValue );
 	void GetBonePosition( int iBone, Vector &origin, Vector &angles );
-	void GetAutomovement( Vector &origin, Vector &angles, float flInterval = 0.1 );
 	int FindTransition( int iEndingSequence, int iGoalSequence, int *piDir );
 	void GetAttachment( int iAttachment, Vector &origin, Vector &angles );
 	void SetBodygroup( int iGroup, int iValue );

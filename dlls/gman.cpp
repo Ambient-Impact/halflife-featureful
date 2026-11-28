@@ -143,8 +143,7 @@ void CGMan::Spawn()
 //=========================================================
 void CGMan::Precache()
 {
-	PrecacheMyModel();
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 }
 
 //=========================================================
