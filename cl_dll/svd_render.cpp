@@ -448,6 +448,9 @@ void SVD_Init( void )
 	// Create intermediate FBO
 	if(g_bFBOSupported && g_useMSAA && g_msaaSetting > 0)
 		SVD_CreateIntermediateFBO();
+
+	gEngfuncs.pfnAddCommand("clear_shadow_cache", SVD_ClearCacheDir);
+
 }
 
 /*

@@ -15,6 +15,9 @@
 #include <string.h>
 #include <memory.h>
 #include <math.h>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 #include "studio_util.h"
 #include "r_studioint.h"
@@ -283,13 +286,54 @@ void SVD_SetVertexes( svdsubmodel_t* psubmodel, mstudiomodel_t* pstsubmodel, stu
 	memcpy(pdestvertbones, pvertbones, sizeof(byte)*psubmodel->numverts);
 }
 
+std::string GetSvdFilePath(std::string model)
+{
+
+	// Get model path relative to models dir, i.e. including any subdirectories.
+	fs::path model_path_rel(fs::relative(fs::path(model), fs::path("models")));
+
+	return fs::path(
+		(std::string)SVD_CACHE_DIR + "/" + (std::string)model_path_rel
+	).replace_extension(
+		SVD_FILE_EXTENSION
+	).c_str();
+
+}
+
+bool CreateSvdFileDir(std::string model)
+{
+
+	fs::path file_path(
+		(std::string)gEngfuncs.pfnGetGameDirectory() + "/" + GetSvdFilePath(model)
+	);
+
+	// @todo Log a warning to the console.
+	if (!file_path.has_parent_path()) {
+		return false;
+	}
+
+	// @todo Enable exception catching.
+
+  // try {
+
+    return fs::create_directories(file_path.parent_path());
+
+	// @todo Log a warning to the console.
+  // } catch (fs::filesystem_error error) {
+
+  // 	return false;
+
+  // }
+
+}
+
 /*
 ====================
 SVD_SetupModel
 
 ====================
 */
-svdheader_t* SVD_Create( char* filename, model_t* pmodel )
+svdheader_t* SVD_Create( const char* filename, model_t* pmodel )
 {
 	studiohdr_t *pstudiohdr = (studiohdr_t *)IEngineStudio.Mod_Extradata(pmodel);
 
@@ -348,6 +392,8 @@ svdheader_t* SVD_Create( char* filename, model_t* pmodel )
 		}
 	}
 
+	CreateSvdFileDir(filename);
+
 	// Save the data to the disk
 #ifdef _WIN32
 	char outPath[_MAX_PATH];
@@ -386,16 +432,11 @@ bool SVD_LoadSVDForModel( model_t* pmodel )
 		return false;
 
 	// Try and load the model from the disk
-#ifdef _WIN32
-	char outName[_MAX_PATH];
-#else
-	char outName[PATH_MAX];
-#endif
-	strcpy(outName, pmodel->name);
-	strcpy(&outName[strlen(outName)-3], "svd");
+
+	std::string outName = GetSvdFilePath(pmodel->name);
 
 	int fileSize = 0;
-	byte* pFile = gEngfuncs.COM_LoadFile(outName, 5, &fileSize);
+	byte* pFile = gEngfuncs.COM_LoadFile(outName.c_str(), 5, &fileSize);
 
 	// Pointer to svd header
 	svdheader_t* psvdheader = NULL;
@@ -423,7 +464,7 @@ bool SVD_LoadSVDForModel( model_t* pmodel )
 
 	// Failed for some reason, so create
 	if(!psvdheader)
-		psvdheader = SVD_Create(outName, pmodel);
+		psvdheader = SVD_Create(outName.c_str(), pmodel);
 
 	// Total failure
 	if(!psvdheader)
@@ -484,4 +525,26 @@ void SVD_Clear( void )
 
 	// Flag for next load
 	g_bNeedLoadSVD = true;
+}
+
+/*
+====================
+SVD_ClearCacheDir
+
+====================
+*/
+void SVD_ClearCacheDir( void )
+{
+
+	fs::path cache_dir(
+		(std::string)gEngfuncs.pfnGetGameDirectory() + "/" +
+			(std::string)SVD_CACHE_DIR
+	);
+
+	for (const auto& entry : fs::directory_iterator(cache_dir))
+
+		fs::remove_all(entry.path());
+
+	// return cache_dir.is_empty();
+
 }

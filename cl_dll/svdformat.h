@@ -13,6 +13,8 @@
 
 #define MAX_SVD_FILES	512
 #define SVD_VERSION		4
+#define SVD_CACHE_DIR "models/svd_cache"
+#define SVD_FILE_EXTENSION "svd"
 
 struct svdedge_t
 {
@@ -70,5 +72,6 @@ void SVD_AddEdge ( svdedge_t* pedgebuffer, int* pnumedges, int face, int v0, int
 
 void SVD_VidInit( void );
 void SVD_Clear( void );
+void SVD_ClearCacheDir( void );
 void SVD_CheckInit( void );
 #endif
