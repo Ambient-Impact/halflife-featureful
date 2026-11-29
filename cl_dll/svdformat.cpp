@@ -294,6 +294,12 @@ std::string GetSvdFilePath(std::string model)
 
 	std::string cache_dir(SVD_CACHE_DIR);
 
+	gEngfuncs.Con_DPrintf(
+		"GetSvdFilePath: model = %s, model_path_rel = %s\n",
+		model.c_str(),
+		model_path_rel.c_str()
+	);
+
 	// Note: use .system_encoded_string() instead of .string() if/when C++26.
 	return fs::path(
 		cache_dir + "/" + model_path_rel.string()
@@ -314,6 +320,10 @@ bool CreateSvdFileDir(std::string model)
 	if (!file_path.has_parent_path()) {
 		return false;
 	}
+
+	gEngfuncs.Con_DPrintf(
+		"CreateSvdFileDir: %s\n", file_path.parent_path().c_str()
+	);
 
 	// @todo Enable exception catching.
 
@@ -343,7 +353,10 @@ svdheader_t* SVD_Create( const char* filename, model_t* pmodel )
 	// Fail if no bodyparts
 	if (pstudiohdr->numbodyparts == 0)
 	{
-		gEngfuncs.Con_Printf("Error: model %s has 0 submodels\n", pmodel->name);
+		gEngfuncs.Con_DPrintf(
+			"SVD_Create error: model %s has 0 submodels\n",
+			pmodel->name
+		);
 		return nullptr;
 	}
 	
@@ -438,6 +451,10 @@ bool SVD_LoadSVDForModel( model_t* pmodel )
 
 	std::string outName = GetSvdFilePath(pmodel->name);
 
+	gEngfuncs.Con_DPrintf(
+		"SVD_LoadSVDForModel: %s -> %s\n", pmodel->name, outName.c_str()
+	);
+
 	int fileSize = 0;
 	byte* pFile = gEngfuncs.COM_LoadFile(outName.c_str(), 5, &fileSize);
 
@@ -504,7 +521,7 @@ void SVD_CheckInit( void )
 			continue;
 
 		if(!SVD_LoadSVDForModel(pmodel))
-			gEngfuncs.Con_Printf("Failed to set SVD data for %s\n", pmodel->name);
+			gEngfuncs.Con_DPrintf("Failed to load SVD data for %s\n", pmodel->name);
 	}
 
 	g_bNeedLoadSVD = false;
