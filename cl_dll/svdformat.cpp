@@ -307,7 +307,7 @@ bool CreateSvdFileDir(std::string model)
 {
 
 	fs::path file_path(
-		(std::string)gEngfuncs.pfnGetGameDirectory() + "/" + GetSvdFilePath(model)
+		(std::string)gEngfuncs.pfnGetGameDirectory() + "/" + model
 	);
 
 	// @todo Log a warning to the console.
