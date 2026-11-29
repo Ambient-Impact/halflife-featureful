@@ -545,9 +545,25 @@ void SVD_ClearCacheDir( void )
 		(std::string)gEngfuncs.pfnGetGameDirectory() + "/" + cache_path
 	);
 
+	// Check that the cache directory exists to avoid a potential crash if it
+	// doesn't.
+	if (!fs::exists(cache_dir))
+
+		gEngfuncs.Con_Printf(
+			"Shadow cache directory doesn't exist; nothing to clear: %s\n",
+			cache_dir.c_str()
+		);
+
+		return;
+
 	for (const auto& entry : fs::directory_iterator(cache_dir))
 
 		fs::remove_all(entry.path());
+
+	gEngfuncs.Con_Printf(
+		"Shadow cache directory cleared: %s\n",
+		cache_dir.c_str()
+	);
 
 	// return cache_dir.is_empty();
 
