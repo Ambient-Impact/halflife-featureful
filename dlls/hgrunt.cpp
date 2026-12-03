@@ -45,6 +45,7 @@
 #include	"mod_features.h"
 #include	"common_soundscripts.h"
 #include	"visuals_utils.h"
+#include	"game.h"
 
 //=========================================================
 // monster-specific DEFINE's
@@ -1112,7 +1113,13 @@ void CHGrunt::Spawn()
 	else if( FBitSet( pev->weapons, HGRUNT_GRENADELAUNCHER ) )
 	{
 		SetBodygroup( HEAD_GROUP, HEAD_M203 );
-		pev->skin = 1; // alway dark skin
+
+		// Default Half-Life behaviour and model only has dark skin for grenadier
+		// head texture.
+		if (!g_modFeatures.hgrunt_model_has_all_skins) {
+			pev->skin = 1;
+		}
+
 	}
 
 	ResetTalkWaitTime();
@@ -2378,7 +2385,13 @@ void CHGrunt::OnBecomingLeader()
 	if (FClassnameIs( pev, "monster_human_grunt" ))
 	{
 		SetBodygroup( HEAD_GROUP, HEAD_COMMANDER );
-		pev->skin = 0;
+
+		// Default Half-Life behaviour and model only has light skin for commander
+		// head texture.
+		if (!g_modFeatures.hgrunt_model_has_all_skins) {
+			pev->skin = 0;
+		}
+
 	}
 }
 
@@ -2542,28 +2555,40 @@ void CDeadHGrunt::Spawn()
 	{
 	case 0: // Grunt with Gun
 		pev->body = 0;
-		pev->skin = 0;
 		SetBodygroup( HEAD_GROUP, HEAD_GRUNT );
 		SetBodygroup( GUN_GROUP, GUN_MP5 );
 		break;
 	case 1: // Commander with Gun
 		pev->body = 0;
-		pev->skin = 0;
 		SetBodygroup( HEAD_GROUP, HEAD_COMMANDER );
 		SetBodygroup( GUN_GROUP, GUN_MP5 );
 		break;
 	case 2: // Grunt no Gun
 		pev->body = 0;
-		pev->skin = 0;
 		SetBodygroup( HEAD_GROUP, HEAD_GRUNT );
 		SetBodygroup( GUN_GROUP, GUN_NONE );
 		break;
 	case 3: // Commander no Gun
 		pev->body = 0;
-		pev->skin = 0;
 		SetBodygroup( HEAD_GROUP, HEAD_COMMANDER );
 		SetBodygroup( GUN_GROUP, GUN_NONE );
 		break;
+	}
+
+	// Default Half-Life behaviour and model only has light skin and dark skin for
+	// commander and grenadier head textures, respectively.
+	if (!g_modFeatures.hgrunt_model_has_all_skins) {
+
+		pev->skin = 0;
+
+	} else {
+
+		if (RANDOM_LONG(0, 99) < 80) {
+			pev->skin = 0;	// light skin
+		} else {
+			pev->skin = 1;	// dark skin
+		}
+
 	}
 
 	MonsterInitDead();
