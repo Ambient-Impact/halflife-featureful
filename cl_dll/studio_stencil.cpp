@@ -326,8 +326,16 @@ bool CStudioModelRenderer::StudioShouldDrawShadow()
 	if( !m_pRenderModel->visdata )
 		return false;
 
-	if(m_pCurrentEntity->curstate.renderfx == kRenderFxNoShadow)
+	if (
+		m_pCurrentEntity->curstate.renderfx == kRenderFxNoShadow ||
+		// This is often used for holographic or other effects where the entity
+		// isn't supposed to cast a shadow.
+		//
+		// @todo Expose this somehow so mods can add/remove conditions as needed?
+		m_pCurrentEntity->curstate.rendermode == kRenderTransAdd
+	) {
 		return false;
+	}
 
 	// This originally tested against only a single point from the player's
 	// viewpoint to the model's origin, which would cause certain models to hide
