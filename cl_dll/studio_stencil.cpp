@@ -344,24 +344,56 @@ bool CStudioModelRenderer::StudioShouldDrawShadow()
 	// being blocked by the base of the chair brushes. This traces multiple
 	// points near the origin and hides only if none of them are visible.
 
-  Vector mins, maxs;
-  StudioGetMinsMaxs(mins, maxs);
-  Vector center = (mins + maxs) * 0.5f;
-  Vector points[3] = {
-      m_pCurrentEntity->origin + Vector(0, 0, 1),
-      center,
-      Vector(center.x, center.y, maxs.z - 1),
-  };
+	Vector mins, maxs;
+	StudioGetMinsMaxs(mins, maxs);
+	Vector center = (mins + maxs) * 0.5f;
+	Vector points[3] = {
+			m_pCurrentEntity->origin + Vector(0, 0, 1),
+			center,
+			Vector(center.x, center.y, maxs.z - 1),
+	};
 
-  gEngfuncs.pEventAPI->EV_SetTraceHull(2);
-  for (int i = 0; i < 3; i++)
-  {
-      pmtrace_t tr;
-      gEngfuncs.pEventAPI->EV_PlayerTrace(m_vRenderOrigin, points[i], PM_WORLD_ONLY, -1, &tr);
-      if (tr.fraction == 1.0f)
-          return true;
-  }
-  return false;
+	gEngfuncs.pEventAPI->EV_SetTraceHull(2);
+	for (int i = 0; i < 3; i++)
+	{
+			pmtrace_t tr;
+			gEngfuncs.pEventAPI->EV_PlayerTrace(m_vRenderOrigin, points[i], PM_WORLD_ONLY, -1, &tr);
+			if (tr.fraction == 1.0f)
+					return true;
+	}
+	return false;
+}
+
+void CStudioModelRenderer::StudioFindShadowReceiver()
+{
+	m_bShadowClipPlane = false;
+
+	Vector mins, maxs;
+	StudioGetMinsMaxs(mins, maxs);
+	Vector center = (mins + maxs) * 0.5f;
+
+	Vector dir;
+	if (m_shadowLightType == SL_TYPE_POINTLIGHT)
+		dir = (center - m_vShadowLightOrigin).Normalize();
+	else
+		dir = -m_vShadowLightVector;
+
+	Vector end = center + dir * m_pCvarShadowVolumeExtrudeDistance->value;
+
+	// PM_NORMAL-style trace with the physents, so solid brush entities count too
+	pmtrace_t tr;
+	gEngfuncs.pEventAPI->EV_SetUpPlayerPrediction(false, true);
+	gEngfuncs.pEventAPI->EV_PushPMStates();
+	gEngfuncs.pEventAPI->EV_SetTraceHull(2);
+	gEngfuncs.pEventAPI->EV_PlayerTrace(center, end, PM_STUDIO_IGNORE, -1, &tr);
+	gEngfuncs.pEventAPI->EV_PopPMStates();
+
+	if (tr.allsolid || tr.startsolid || tr.fraction >= 1.0f)
+		return;
+
+	m_bShadowClipPlane = true;
+	m_vShadowClipNormal = tr.plane.normal;
+	m_flShadowClipDist = DotProduct(tr.endpos, tr.plane.normal);
 }
 
 /*
@@ -405,6 +437,8 @@ void CStudioModelRenderer::StudioDrawShadow ()
 		glEnable(GL_STENCIL_TEST_TWO_SIDE_EXT);
 	}
 
+	StudioFindShadowReceiver();
+
 	for (int i = 0; i < m_pStudioHeader->numbodyparts; i++)
 	{
 		StudioSetupModelSVD( i );
@@ -424,6 +458,21 @@ void CStudioModelRenderer::StudioDrawShadow ()
 	glDisableClientState(GL_VERTEX_ARRAY);
 
 	glPopClientAttrib();
+}
+
+// how far a vertex is extruded: a bit past the receiver plane, or the full distance if there's none
+static float ShadowExtrudeLength(bool clip, const Vector& n, float d, const Vector& p, const Vector& dir, float maxDist)
+{
+	if (!clip)
+		return maxDist;
+	float denom = DotProduct(n, dir);
+	if (denom > -0.01f) // going away from the plane or along it
+		return maxDist;
+	float t = (d - DotProduct(n, p)) / denom;
+	if (t < 0.0f)
+		t = 0.0f;
+	t += 8.0f; // past the surface, so it ends up inside the volume
+	return t < maxDist ? t : maxDist;
 }
 
 /*
@@ -448,27 +497,30 @@ void CStudioModelRenderer::StudioDrawShadowVolume()
 	float extrudeDistance = m_pCvarShadowVolumeExtrudeDistance->value;
 
 	// Calculate vertex coords
-	if(m_shadowLightType == SL_TYPE_POINTLIGHT)
-	{
-		// For point light sources
-		for (int i = 0, j = 0; i < m_pSVDSubModel->numverts; i++, j+=2)
-		{
-			VectorTransform(psvdverts[i], (*m_pbonetransform)[pvertbone[i]], m_vertexTransform[j]);
+  if(m_shadowLightType == SL_TYPE_POINTLIGHT)
+  {
+    for (int i = 0, j = 0; i < m_pSVDSubModel->numverts; i++, j+=2)
+    {
+      VectorTransform(psvdverts[i], (*m_pbonetransform)[pvertbone[i]], m_vertexTransform[j]);
 
-			VectorSubtract(m_vertexTransform[j], m_vShadowLightOrigin, lightdir);
-			VectorNormalizeFast(lightdir);
+      VectorSubtract(m_vertexTransform[j], m_vShadowLightOrigin, lightdir);
+      VectorNormalizeFast(lightdir);
 
-			VectorMA(m_vertexTransform[j], extrudeDistance, lightdir, m_vertexTransform[j+1]);
-		}
-	}
-	else
-	{
-		for (int i = 0, j = 0; i < m_pSVDSubModel->numverts; i++, j+=2)
-		{
-			VectorTransform(psvdverts[i], (*m_pbonetransform)[pvertbone[i]], m_vertexTransform[j]);
-			VectorMA(m_vertexTransform[j], extrudeDistance, -m_vShadowLightVector, m_vertexTransform[j+1]);
-		}
-	}
+      float len = ShadowExtrudeLength(m_bShadowClipPlane, m_vShadowClipNormal, m_flShadowClipDist, m_vertexTransform[j], lightdir, extrudeDistance);
+      VectorMA(m_vertexTransform[j], len, lightdir, m_vertexTransform[j+1]);
+    }
+  }
+  else
+  {
+    Vector dir = -m_vShadowLightVector;
+    for (int i = 0, j = 0; i < m_pSVDSubModel->numverts; i++, j+=2)
+    {
+      VectorTransform(psvdverts[i], (*m_pbonetransform)[pvertbone[i]], m_vertexTransform[j]);
+
+      float len = ShadowExtrudeLength(m_bShadowClipPlane, m_vShadowClipNormal, m_flShadowClipDist, m_vertexTransform[j], dir, extrudeDistance);
+      VectorMA(m_vertexTransform[j], len, dir, m_vertexTransform[j+1]);
+    }
+  }
 
 	// Process the faces
 	int numIndexes = 0;

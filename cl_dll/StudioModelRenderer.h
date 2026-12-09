@@ -295,6 +295,12 @@ public:
 	// Type of shadow light source
 	shadow_lightype_t m_shadowLightType;
 
+	// the surface the shadow volume stops at (trace along the light that also hits brush entities)
+	bool m_bShadowClipPlane;
+	Vector m_vShadowClipNormal;
+	float m_flShadowClipDist;
+	void StudioFindShadowReceiver();
+
 	// Array of transformed vertexes
 	Vector m_vertexTransform[MAXSTUDIOVERTS * 2];
 
