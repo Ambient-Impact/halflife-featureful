@@ -549,18 +549,18 @@ void SVD_DrawBrushModel ( cl_entity_t *pentity )
 		vlocalview[2] = DotProduct(vtemp, vup);
 	}
 
-	if(pentity->curstate.origin[0] || pentity->curstate.origin[1] || pentity->curstate.origin[2]
-		|| pentity->curstate.angles[0] || pentity->curstate.angles[1] || pentity->curstate.angles[2])
-	{
-		glMatrixMode(GL_MODELVIEW);
-		glPushMatrix();
+  const bool transformed = pentity->origin[0] || pentity->origin[1] || pentity->origin[2]
+      || pentity->angles[0] || pentity->angles[1] || pentity->angles[2];
 
-		glTranslatef(pentity->curstate.origin[0],  pentity->curstate.origin[1],  pentity->curstate.origin[2]);
-
-		glRotatef(pentity->curstate.angles[1],  0, 0, 1);
-		glRotatef(pentity->curstate.angles[0],  0, 1, 0);
-		glRotatef(pentity->curstate.angles[2],  1, 0, 0);
-	}
+  if (transformed)
+  {
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glTranslatef(pentity->origin[0], pentity->origin[1], pentity->origin[2]);
+    glRotatef(pentity->angles[1], 0, 0, 1);
+    glRotatef(pentity->angles[0], 0, 1, 0);
+    glRotatef(pentity->angles[2], 1, 0, 0);
+  }
 
 	byte* pfirstsurfbyteptr = reinterpret_cast<byte*>(g_pWorld->surfaces);
 	for (int i = 0; i < pmodel->nummodelsurfaces; i++)
@@ -592,12 +592,12 @@ void SVD_DrawBrushModel ( cl_entity_t *pentity )
 		}
 	}
 
-	if(pentity->curstate.origin[0] || pentity->curstate.origin[1] || pentity->curstate.origin[2]
-		|| pentity->curstate.angles[0] || pentity->curstate.angles[1] || pentity->curstate.angles[2])
-	{
-		glMatrixMode(GL_MODELVIEW);
-		glPopMatrix();
-	}
+  if (transformed)
+  {
+    glMatrixMode(GL_MODELVIEW);
+    glPopMatrix();
+  }
+
 }
 
 /*
@@ -735,7 +735,7 @@ void SVD_DrawTransparentTriangles ( void )
 	// draw world
 	SVD_RecursiveDrawWorld( g_pWorld->nodes );
 	
-#if 0 // Unfortunately there is a bug with some brushmodels, so this is not supported until I find a fix
+#if 1
 	// Now draw brushmodels
 	R_SetFrustum(g_viewAngles, g_viewOrigin, gHUD.m_iFOV, 16384);
 

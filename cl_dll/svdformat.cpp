@@ -321,10 +321,6 @@ bool CreateSvdFileDir(std::string model)
 		return false;
 	}
 
-	gEngfuncs.Con_DPrintf(
-		"CreateSvdFileDir: %s\n", file_path.parent_path().c_str()
-	);
-
 	// @todo Enable exception catching.
 
   // try {
