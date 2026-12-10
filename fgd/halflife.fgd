@@ -2098,6 +2098,11 @@
 		4 : "Track position updates"  : 0
 		8 : "Position is Locus Entity" : 0
 	]
+	cast_shadow(Choices) : "Cast Model Shadows" : 1 : "Whether this light can cast shadows from models. If no, this light effectively does not exist for the purpose of rendering shadows from models." =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
 ]
 
 @PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_explosion : "Explosion"
@@ -4571,6 +4576,11 @@
 		9 : "Slow strobe"
 	]
 	pattern(string) : "Custom Appearance" : : "Use a string of letters to provide a custom light style. The property allows you to enter a string of letters from a to z, representing brightness. If you entered 'abcdefghihgfedcba' then the light would go from bright to dim and back again and then repeat. Complicating things, to use this feature, you must name the light. However, if you then use a trigger to activate it, then it will behave as a normal light."
+	cast_shadow(Choices) : "Cast Model Shadows" : 1 : "Whether this light can cast shadows from models. If no, this light effectively does not exist for the purpose of rendering shadows from models." =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
 ]
 
 @PointClass base(Targetname, Angles, ZHLT_point) iconsprite("sprites/light_environment.spr") flags(Light) = light_environment : "This entity makes a map's sky emit light. The only practical way of lighting outdoor maps." : "http://twhl.info/wiki.php?id=146"
@@ -4584,6 +4594,11 @@
 	[
 		"" : "No"
 		1  : "Yes"
+	]
+	cast_shadow(Choices) : "Cast Model Shadows" : 1 : "Whether this light can cast shadows from models. If no, this light effectively does not exist for the purpose of rendering shadows from models." =
+	[
+		0 : "No"
+		1 : "Yes"
 	]
 ]
 
