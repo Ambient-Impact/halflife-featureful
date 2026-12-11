@@ -718,7 +718,9 @@ void SVD_DrawTransparentTriangles ( void )
 	// Next three required to avoid z-fighting with gl_use_shaders 1.
   glDepthFunc(GL_LEQUAL);
   glEnable(GL_POLYGON_OFFSET_FILL);
-  glPolygonOffset(-1.0f, -2.0f);
+  // Minimum to fix z-fighting is "-1.0f, -2.0f" but we bump it up a bit more
+  // to hopefully avoid edge cases that can still occur with the above value.
+  glPolygonOffset(-2.0f, -4.0f);
 
 	glStencilFunc(GL_NOTEQUAL, 0, ~0);
 	glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
