@@ -263,6 +263,10 @@ int gmsgAntidotes = 0;
 int gmsgRadcans = 0;
 int gmsgAdrenalines = 0;
 
+int gmsgAddFollower = 0;
+int gmsgUpdateFollower = 0;
+int gmsgRemoveFollower = 0;
+
 int gmsgStatusText = 0;
 int gmsgStatusValue = 0;
 int gmsgStatusIcon = 0;
@@ -396,6 +400,10 @@ void LinkUserMessages()
 	gmsgAntidotes = REG_USER_MSG( "Antidotes", 2 );
 	gmsgRadcans = REG_USER_MSG( "Radcans", 2 );
 	gmsgAdrenalines = REG_USER_MSG( "Adrenalines", 2 );
+
+	gmsgAddFollower = REG_USER_MSG("AddFollower", -1);
+	gmsgUpdateFollower = REG_USER_MSG("UpdFollower", 4);
+	gmsgRemoveFollower = REG_USER_MSG("DelFollower", 2);
 
 	gmsgStatusText = REG_USER_MSG( "StatusText", -1 );
 	gmsgStatusValue = REG_USER_MSG( "StatusValue", 3 );
@@ -2179,7 +2187,6 @@ void CBasePlayer::PlayerUse()
 		if( m_camera != 0 && FBitSet(m_camera->pev->spawnflags, SF_CAMERA_STOP_BY_PLAYER_INPUT_USE) )
 		{
 			m_camera->Use(this, this, USE_OFF, 0.0f);
-			m_camera = 0;
 			return;
 		}
 		else if( m_hTankControls != 0 )
@@ -2598,23 +2605,28 @@ void CBasePlayer::UpdateStatusBar()
 				}
 			}
 		}
+	}
 
-		if (!showMonsterInfo)
+	if (showMonsterInfo)
+	{
+		return;
+	}
+
+	if (pEntity)
+	{
+		if (pEntity->IsPlayer())
 		{
-			if( pEntity->IsPlayer() )
+			newSBarState[SBAR_ID_TARGETNAME] = ENTINDEX( pEntity->edict() );
+			strcpy( sbuf1, "1 %p1\n2 Health: %i2%%\n3 Armor: %i3%%" );
+
+			// allies and medics get to see the targets health
+			if( g_pGameRules->PlayerRelationship( this, pEntity ) == GR_TEAMMATE )
 			{
-				newSBarState[SBAR_ID_TARGETNAME] = ENTINDEX( pEntity->edict() );
-				strcpy( sbuf1, "1 %p1\n2 Health: %i2%%\n3 Armor: %i3%%" );
-
-				// allies and medics get to see the targets health
-				if( g_pGameRules->PlayerRelationship( this, pEntity ) == GR_TEAMMATE )
-				{
-					newSBarState[SBAR_ID_TARGETHEALTH] = (int)( 100 * ( pEntity->pev->health / pEntity->pev->max_health ) );
-					newSBarState[SBAR_ID_TARGETARMOR] = (int)pEntity->pev->armorvalue; //No need to get it % based since 100 it's the max.
-				}
-
-				m_flStatusBarDisappearDelay = gpGlobals->time + 1.0f;
+				newSBarState[SBAR_ID_TARGETHEALTH] = (int)( 100 * ( pEntity->pev->health / pEntity->pev->max_health ) );
+				newSBarState[SBAR_ID_TARGETARMOR] = (int)pEntity->pev->armorvalue; //No need to get it % based since 100 it's the max.
 			}
+
+			m_flStatusBarDisappearDelay = gpGlobals->time + 1.0f;
 		}
 	}
 	else
@@ -2628,11 +2640,7 @@ void CBasePlayer::UpdateStatusBar()
 		}
 	}
 
-	if (showMonsterInfo)
-	{
-		return;
-	}
-	else if (m_lastSeenEntityIndex >= 0)
+	if (m_lastSeenEntityIndex >= 0)
 	{
 		if (m_lastSeenTime + MONSTERINFO_LINGER_TIME <= gpGlobals->time)
 		{
@@ -4518,6 +4526,8 @@ int CBasePlayer::Restore( CRestore &restore )
 
 	int status = restore.ReadFields( "PLAYER", this, m_playerSaveData, ARRAYSIZE( m_playerSaveData ) );
 
+	m_bConnected = true;
+
 	SAVERESTOREDATA *pSaveData = (SAVERESTOREDATA *)gpGlobals->pSaveData;
 	// landmark isn't present.
 	if( !pSaveData->fUseLandmark )
@@ -4588,10 +4598,13 @@ void CBasePlayer::SelectItem( const char *pstr )
 
 	for( int i = 0; i < MAX_WEAPONS; i++ )
 	{
-		pItem = m_rgpPlayerWeapons[i];
+		CBasePlayerWeapon *pCandidate = m_rgpPlayerWeapons[i];
 
-		if( pItem && FClassnameIs( pItem->pev, pstr ) )
+		if( pCandidate && FClassnameIs( pCandidate->pev, pstr ) )
+		{
+			pItem = pCandidate;
 			break;
+		}
 	}
 
 	if( !pItem || !pItem->CanDeploy() )
@@ -5610,7 +5623,7 @@ static void SendDataInChunksToClient(edict_t* client, const std::string& str, in
 	char chunk[121];
 	const char* cstr = str.c_str();
 	size_t offset = 0;
-	while (offset <= str.size())
+	do
 	{
 		strncpy(chunk, cstr + offset, sizeof(chunk)-1);
 		chunk[sizeof(chunk)-1] = '\0';
@@ -5621,6 +5634,7 @@ static void SendDataInChunksToClient(edict_t* client, const std::string& str, in
 			WRITE_STRING( chunk );
 		MESSAGE_END();
 	}
+	while (offset < str.size());
 }
 
 static void SendParseErrorsToClient(edict_t* client, const std::string& str)
@@ -6135,6 +6149,11 @@ void CBasePlayer::UpdateClientData()
 
 		m_bSentVisibilityMessages = true;
 
+		// Clear followers
+		MESSAGE_BEGIN(MSG_ONE, gmsgRemoveFollower, nullptr, pev);
+			WRITE_SHORT(0);
+		MESSAGE_END();
+
 		const int startingIndex = 1;
 		edict_t *pEdict = g_engfuncs.pfnPEntityOfEntOffset( 0 ) + startingIndex;
 		if (pEdict)
@@ -6338,34 +6357,36 @@ void CBasePlayer ::InitializeEntities(void)
 
 static Vector CalcHintOrigin(CBaseEntity* pEntity, CBaseEntity* pLooker, int flags)
 {
-	if (pEntity->IsBrushModel())
-	{
-		Vector center = pEntity->Center();
-
-		TraceResult tr;
-		UTIL_TraceLine(pLooker->EyePosition(), center, ignore_monsters, pLooker->edict(), &tr);
-
-		if (tr.pHit == pEntity->edict() || FBitSet(flags, OBJECTHINT_FLAG_CLOSEST))
-		{
-			float maxDist = 0.0f;
-			int axis = 0;
-			for (int i=0; i<3; ++i)
-			{
-				float dist = (center[i] - tr.vecEndPos[i]);
-				if (std::fabs(dist) > std::fabs(maxDist))
-				{
-					maxDist = dist;
-					axis = i;
-				}
-			}
-			center[axis] = tr.vecEndPos[axis];
-		}
-		return center;
-	}
-	else
-	{
+	if (!pEntity->IsBrushModel())
 		return pEntity->Center();
+
+	Vector forward, right, up;
+	UTIL_MakeVectorsPrivate(pEntity->pev->angles, forward, right, up);
+	const Vector axes[3] = { forward, -right, up };
+
+	const Vector localCenter = (pEntity->pev->mins + pEntity->pev->maxs) * 0.5f;
+	Vector center = pEntity->pev->origin + axes[0] * localCenter.x + axes[1] * localCenter.y + axes[2] * localCenter.z;
+
+	TraceResult tr;
+	UTIL_TraceLine(pLooker->EyePosition(), center, ignore_monsters, pLooker->edict(), &tr);
+
+	if (tr.pHit == pEntity->edict() || FBitSet(flags, OBJECTHINT_FLAG_CLOSEST))
+	{
+		const Vector delta = tr.vecEndPos - center;
+		float maxDist = 0.0f;
+		int axis = 0;
+		for (int i=0; i<3; ++i)
+		{
+			const float dist = DotProduct(delta, axes[i]);
+			if (std::fabs(dist) > std::fabs(maxDist))
+			{
+				maxDist = dist;
+				axis = i;
+			}
+		}
+		center = center + axes[axis] * maxDist;
 	}
+	return center;
 }
 
 void CBasePlayer::GatherAndSendObjectHints()
@@ -6798,9 +6819,10 @@ void CBasePlayer::DropPlayerItem( const char* pszItemName )
 	for( int i = 0; i < MAX_WEAPONS; i++ )
 	{
 		CBasePlayerWeapon *pWeapon = m_rgpPlayerWeapons[i];
-		// if we land here with a valid pWeapon pointer, that's because we found the
-		// item we want to drop and hit a BREAK;  pWeapon is the item.
-		if( pWeapon && ((pszItemName && !strcmp( pszItemName, STRING( pWeapon->pev->classname ) )) || pWeapon == m_pActiveItem) )
+		if (!pWeapon)
+			continue;
+
+		if (pszItemName ? FClassnameIs(pWeapon->pev, pszItemName) : pWeapon == m_pActiveItem)
 		{
 			DropPlayerItemImpl(pWeapon);
 			return;// we're done, so stop searching with the FOR loop.

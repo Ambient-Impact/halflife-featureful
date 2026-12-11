@@ -142,7 +142,8 @@ const char* EntTemplate::GetSoundReplacement(const char *originalSample) const
 {
 	if (_soundReplacements.empty())
 		return nullptr;
-	auto it = _soundReplacements.find(originalSample);
+	tempString = originalSample;
+	auto it = _soundReplacements.find(tempString);
 	if (it == _soundReplacements.end())
 		return nullptr;
 	return it->second.c_str();
@@ -1255,6 +1256,7 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 			setSoundScript("miss_soundscript", traceHullAttack.missSoundScript, CHAN_WEAPON);
 			setSoundScript("soundscript", traceHullAttack.soundScript, CHAN_VOICE);
 			UpdatePropertyFromJson(traceHullAttack.soundScriptChance, attackValue, "soundscript_chance");
+			UpdatePropertyFromJson(traceHullAttack.combatVolume, attackValue, "combat_volume");
 
 			entTemplate.SetTraceHullAttackForEvent(eventIndex, traceHullAttack);
 		}
@@ -1280,6 +1282,8 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		UpdatePropertyFromJson(leapAttack.startFrameFraction, value, "start_frame_fraction");
 		UpdatePropertyFromJson(leapAttack.setTouchEarly, value, "set_touch_early");
 		UpdatePropertyFromJson(leapAttack.allowHitOnGround, value, "allow_hit_on_ground");
+		UpdatePropertyFromJson(leapAttack.jumpCombatVolume, value, "jump_combat_volume");
+		UpdatePropertyFromJson(leapAttack.hitCombatVolume, value, "hit_combat_volume");
 
 		entTemplate.SetLeapAttack(leapAttack);
 	};
@@ -1801,6 +1805,23 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		UpdatePropertyFromJson(npcBehavior.playerCanInteract, value, "player_can_interact");
 		UpdatePropertyFromJson(npcBehavior.investigateSounds, value, "investigate_sounds");
 		UpdatePropertyFromJson(npcBehavior.coverFromDanger, value, "cover_from_danger");
+		UpdatePropertyFromJson(npcBehavior.fallOffLedges, value, "fall_off_ledges");
+
+		HandleJSONMember(value, "on_follow_fail", [&npcBehavior](const Value& value) {
+			const char* str = value.GetString();
+			if (strcmp(str, "retry") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_REGULAR;
+			}
+			else if (strcmp(str, "stop") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_STOP;
+			}
+			else if (strcmp(str, "try_nearest_node") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_TRY_NEAREST_NODE;
+			}
+		});
 
 		entTemplate.SetNPCBehavior(std::move(npcBehavior));
 	});

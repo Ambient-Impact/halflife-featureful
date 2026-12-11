@@ -185,7 +185,7 @@ public:
 	CUSTOM_SCHEDULES
 
 	void Move( float flInterval ) override;
-	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist ) override;
+	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 ) override;
 	void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval ) override;
 	void SetActivity( Activity NewActivity ) override;
 	int LookupActivity(int activity) override;
@@ -383,7 +383,7 @@ int CFloater::DefaultClassify()
 
 int CFloater::IRelationship( CBaseEntity *pTarget )
 {
-	if( !IsProvoked() && pTarget->IsPlayer() )
+	if( !IsProvoked() && pTarget && pTarget->IsPlayer() )
 		return R_NO;
 	return CBaseMonster::IRelationship( pTarget );
 }
@@ -492,7 +492,6 @@ Schedule_t slFloaterChaseEnemy[] =
 {
 	{
 		tlFloaterChaseEnemy,
-		ARRAYSIZE( tlFloaterChaseEnemy ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_TASK_FAILED,
@@ -513,7 +512,6 @@ Schedule_t slFloaterTakeCover[] =
 {
 	{
 		tlFloaterTakeCover,
-		ARRAYSIZE( tlFloaterTakeCover ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"FloaterTakeCover"
@@ -523,7 +521,7 @@ Schedule_t slFloaterTakeCover[] =
 Task_t tlFloaterFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
-	{ TASK_WAIT, (float)1 },
+	{ TASK_WAIT_FAIL, (float)0.5 },
 	{ TASK_WAIT_PVS, (float)0 },
 };
 
@@ -531,7 +529,6 @@ Schedule_t slFloaterFail[] =
 {
 	{
 		tlFloaterFail,
-		ARRAYSIZE( tlFloaterFail ),
 		0,
 		0,
 		"FloaterFail"
@@ -831,7 +828,7 @@ bool CFloater::ShouldAdvanceRoute( float flWaypointDist )
 	return flWaypointDist <= 32;
 }
 
-int CFloater::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )
+int CFloater::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags )
 {
 	TraceResult tr;
 

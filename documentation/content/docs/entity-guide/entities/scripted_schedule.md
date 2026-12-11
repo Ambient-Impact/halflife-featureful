@@ -7,10 +7,6 @@ bookToC: false
 
 Allows to request a monster to play a schedule from a limited set of schedules. The schedule is a list of tasks the monster performs as part of its AI.
 
-{{% hint warning %}}
-Currently monsters don't keep their schedules between save-loads. So the monster will forget the schedule set via `scripted_schedule` on the reload.
-{{% /hint %}}
-
 {{% hint info %}}
 `scripted_schedule` is just a suggestion. The monster might delay playing the schedule and it can be interrupted by the monster's AI conditions.
 {{% /hint %}}
@@ -21,7 +17,7 @@ Currently monsters don't keep their schedules between save-loads. So the monster
 * `Suggested Schedule` - the schedule type to suggest.
     - `Clear suggested schedule` - clear previously suggested schedule (if any).
     - `Move away from spot` - just move away for some distance.
-    - `Cover or retreat from spot` - try to cover from entity (i.e. find a place where the entity can't "see" the monster).
+    - `Retreat from spot` - try to cover from entity (i.e. find a place where the entity can't "see" the monster) or just retreat someplace else.
     - `Investigate spot` - move to spot, then move back to the original position.
     - `Turn to spot`
     - `Move to spot`

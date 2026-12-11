@@ -41,6 +41,7 @@ struct LeapAttackJumpParams
 	float maxJumpSpeed{650.0f};
 	float maxJumpHeight{120.0f};
 	float delay{0.0f};
+	optional<int> combatVolume;
 };
 
 struct LeapAttackImpactParams
@@ -50,6 +51,7 @@ struct LeapAttackImpactParams
 	bool spawnBlood{false};
 	bool allowHitOnGround{true};
 	bool slowAfter{false};
+	optional<int> combatVolume;
 };
 
 struct LaunchToHeightResult
@@ -226,7 +228,8 @@ public:
 	virtual bool FInViewCone( const Vector& origin );// see if given location is in monster's view cone
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 
-	virtual int CheckLocalMove ( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist );// check validity of a straight move through space
+	bool CanFallOffLedges();
+	virtual int CheckLocalMove ( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 );// check validity of a straight move through space
 	virtual void Move( float flInterval = 0.1 );
 	virtual void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval );
 	virtual bool ShouldAdvanceRoute( float flWaypointDist );
@@ -473,6 +476,8 @@ public:
 	bool CineCleanup();
 	void SetScriptedMoveGoal(CBaseEntity* pEntity);
 	CBaseEntity* ScriptedMoveGoal();
+
+	virtual void PossessedByScript() {}
 
 	Schedule_t* StartPatrol( CBaseEntity* path );
 	CBaseEntity* DropItem ( const char *pszItemName, const Vector &vecPos, const Vector &vecAng );// drop an item.

@@ -141,6 +141,10 @@
 [
 	globalname(string) : "Global Entity Name"
 ]
+@BaseClass = MoveWith
+[
+	movewith(target_destination) : "Moves with" 
+]
 
 @BaseClass = CustomObjectHint
 [
@@ -668,7 +672,7 @@
 		0 : "Default for monster"
 		1 : "Regular fail"
 		2 : "Stop following"
-		3 : "Try nearest path"
+		3 : "Try nearest node"
 	]
 	followage_policy(choices) : "Followage policy" =
 	[
@@ -780,7 +784,7 @@
 	]
 ]
 
-@BaseClass base(Targetname, Angles) size(-8 -8 -8, 8 8 8) = gibshooterbase
+@BaseClass base(Targetname, Angles, MoveWith) size(-8 -8 -8, 8 8 8) = gibshooterbase
 [
 	m_iGibs(integer) : "Number of Gibs" : 3
 
@@ -829,7 +833,7 @@
 	]
 ]
 
-@BaseClass base(Targetname, Global) = Breakable
+@BaseClass base(Targetname, Global, MoveWith) = Breakable
 [
 	target(target_destination) : "Target on break"
 	whenhit(string) : "Trigger when hit (locus = position)"
@@ -1133,7 +1137,7 @@
 	]
 ]
 
-@BaseClass base(Appearflags, Targetname, Global, RenderFields, DoorBase, Angles, SoundRadius, BaseLockable, StartStopable, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = Door
+@BaseClass base(Appearflags, Targetname, Global, RenderFields, DoorBase, Angles, MoveWith, SoundRadius, BaseLockable, StartStopable, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = Door
 [
 	netname(string) : "Fire on Close" : : "Fire when door has been closed"
 	message(string) : "Fire on Open" : : "Fire when door has been opened. SoHL compatible"
@@ -1176,7 +1180,7 @@
 	]
 ]
 
-@BaseClass base(Targetname, Global, Target, RenderFields, Angles) = BaseTank
+@BaseClass base(Targetname, Global, Target, RenderFields, Angles, MoveWith) = BaseTank
 [
 	spawnflags(flags) =
 	[
@@ -1232,11 +1236,13 @@
 	m_iClass(choices) : "Behavior/Classification" =
 	[
 		 0: "Attack only players"
-		11: "Security guard"
+		11: "Player ally"
 		 4: "Human Military"
 		 5: "Alien Military"
+		 7 : "Alien monster"
 		15 : "Race X shock"
 		16 : "Opfor ally"
+		17 : "Blackops"
 	]
 	extra_barrels(string) : "Extra barrels name" : : "This must refer to another deactivated tank"
 	player_weapon_volume(string) : "Custom player weapon volume" : : "The radius of AI sound produced by a player when he's firing a tank. Default is 1000. Negative values won't produce AI sound at all."
@@ -1298,7 +1304,7 @@
 	speed(integer) : "Move/Rotate speed" : 0
 ]
 
-@BaseClass base(Target, Targetname) = Trigger
+@BaseClass base(Target, Targetname, MoveWith) = Trigger
 [
 	killtarget(target_destination) : "Kill target"
 	master(string) : "Master"
@@ -1402,6 +1408,7 @@
 		131072: "Allow stuck" : 0 : "Allow monster being stuck after the sequence has done (if the animation included some movement). Otherwise the monster will just get teleported to its position before the animation."
 		262144: "Allow unnamed idle" : 0 : "Make the unnamed scripted sequence with idle animation work as expected: continue playing the idle animation instead of finishing the sequence"
 		524288: "Allow Take Damage TriggerCondition" : 0 : "Allow firing a TriggerTarget for the Take Damage TriggerCondition even if the scripted sequence in Non-interruptible"
+		1048576 : "Retry out of PVS": 0 : "Retry going to the scripted position (usually due to failing to build a path for walk/run script) even if out of player's PVS"
 	]
 	m_targetActivator(choices) : "Activator for targets" : : "Activator for Target, Fire after moving, Fire on Animation start" =
 	[
@@ -1561,7 +1568,7 @@
 	]
 ]
 
-@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientPlayFrom, AmbientDetails) = ambient_generic : "Universal Ambient" []
+@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientPlayFrom, AmbientDetails, MoveWith) = ambient_generic : "Universal Ambient" []
 
 @BaseClass = AmbientRandomWavs
 [
@@ -1571,7 +1578,7 @@
 	noise3(sound) : "WAV Name 4"
 ]
 
-@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientRandomWavs, AmbientPlayFrom, AmbientDetails) = ambient_random : "Universal Ambient playing a random sound" []
+@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientRandomWavs, AmbientPlayFrom, AmbientDetails, MoveWith) = ambient_random : "Universal Ambient playing a random sound" []
 
 //
 // ammo
@@ -2797,7 +2804,7 @@
 	rendercolor(color255) : "FX Color (R G B)" : "255 220 15"
 ]
 
-@PointClass sprite() base(Targetname, RenderFields, Angles) size(-4 -4 -4, 4 4 4) = env_sprite : "Sprite Effect"
+@PointClass sprite() base(Targetname, RenderFields, Angles, MoveWith) size(-4 -4 -4, 4 4 4) = env_sprite : "Sprite Effect"
 [
 	framerate(string) : "Framerate" : "10.0"
 	model(sprite) : "Sprite Name" : "sprites/glow01.spr"
@@ -3190,7 +3197,7 @@
 	target_on_locked(target_destination) : "Target on locked" : : "Trigger if used when locked"
 ]
 
-@SolidClass base(Targetname, Global, Targetx, RenderFields, Angles, ButtonBase, FuncButtonBase, EntityTemplate, ZHLT) = func_button : "Button" []
+@SolidClass base(Targetname, Global, Targetx, MoveWith, RenderFields, Angles, ButtonBase, FuncButtonBase, EntityTemplate, ZHLT) = func_button : "Button" []
 
 @BaseClass = FuncConveyorBase
 [
@@ -3251,9 +3258,9 @@
 	]
 ]
 
-@SolidClass base(Recharger, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_healthcharger: "Wall health recharger" []
+@SolidClass base(Recharger, EntityTemplate, MoveWith, RenderFields, CustomObjectHint, ZHLT) = func_healthcharger: "Wall health recharger" []
 
-@SolidClass base(Targetname, RenderFields, ZHLT) = func_illusionary : "Fake Wall/Light"
+@SolidClass base(Targetname, MoveWith, RenderFields, ZHLT) = func_illusionary : "Fake Wall/Light"
 [
 	spawnflags(flags) =
 	[
@@ -3274,7 +3281,7 @@
 	]
 ]
 
-@SolidClass base(Targetname) = func_ladder : "Ladder"
+@SolidClass base(Targetname, MoveWith) = func_ladder : "Ladder"
 [
 	spawnflags(flags) =
 	[
@@ -3311,7 +3318,7 @@
 	dmg(integer) : "Damage inflicted when blocked" : 0
 ]
 
-@SolidClass base(Appearflags, Targetname, Global, RenderFields, Angles, FuncPendulumBase, ZHLT) = func_pendulum : "Swings back and forth"
+@SolidClass base(Appearflags, Targetname, MoveWith, Global, RenderFields, Angles, FuncPendulumBase, ZHLT) = func_pendulum : "Swings back and forth"
 [
 	spawnflags(flags) =
 	[
@@ -3330,7 +3337,7 @@
 	speed(integer) : "Speed" : 50
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, FuncPlatBase, PlatSounds, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_plat : "Elevator"
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, FuncPlatBase, PlatSounds, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_plat : "Elevator"
 [
 	spawnflags(Flags) =
 	[
@@ -3345,7 +3352,7 @@
 	rotation(integer) : "Spin amount" : 0
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, FuncPlatRotBase, PlatSounds, Angles, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_platrot : "Moving Rotating platform"
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, FuncPlatRotBase, PlatSounds, Angles, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_platrot : "Moving Rotating platform"
 [
 	spawnflags(Flags) =
 	[
@@ -3379,7 +3386,7 @@
 	]
 ]
 
-@SolidClass base(Recharger, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_recharge: "Battery recharger" []
+@SolidClass base(Recharger, MoveWith, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_recharge: "Battery recharger" []
 
 @BaseClass = FuncRotButtonBase
 [
@@ -3407,7 +3414,7 @@
 	distance(integer) : "Distance (deg)" : 90
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, Angles, ButtonBase, FuncRotButtonBase, ZHLT) = func_rot_button : "RotatingButton"
+@SolidClass base(Targetname, Global, RenderFields, Angles, ButtonBase, FuncRotButtonBase, MoveWith, ZHLT) = func_rot_button : "RotatingButton"
 [
 	spawnflags(flags) =
 	[
@@ -3427,7 +3434,7 @@
 @BaseClass = FuncRotatingBase
 [
 	speed(integer)	: "Rotation Speed" : 0
-	volume(integer) : "Volume (10 = loudest)" : 10
+	Volume(integer) : "Volume (10 = loudest)" : 10
 	fanfriction(integer) : "Friction (0 - 100%)" : 20
 	sounds(choices) : "Fan Sounds" : 0 =
 	[
@@ -3461,7 +3468,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, Angles, FuncRotatingBase, ZHLT) = func_rotating : "Rotating Object" []
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, Angles, FuncRotatingBase, ZHLT) = func_rotating : "Rotating Object" []
 
 @SolidClass base(BaseTank, ZHLT) = func_tank : "Brush Gun Turret"
 [
@@ -3570,7 +3577,7 @@
 	touch_proxy_name(string) : "Touch proxy targetname" : : "The name of the proxy entity at the train's origin to touch triggers"
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, FuncTrackTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_tracktrain : "Track Train"
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, FuncTrackTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_tracktrain : "Track Train"
 [
 	_minlight(string) : "Minimum light level"
 ]
@@ -3624,7 +3631,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, BaseTrain, FuncTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_train : "Moving platform" []
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, BaseTrain, FuncTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_train : "Moving platform" []
 
 @BaseClass = FuncVehicleBase
 [
@@ -3679,7 +3686,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, Appearflags, RenderFields, ZHLT) = func_wall : "Wall"
+@SolidClass base(Targetname, MoveWith, Global, Appearflags, RenderFields, ZHLT) = func_wall : "Wall"
 [
 	spawnflags(flags) =
 	[
@@ -4730,7 +4737,7 @@
 	returnspeed(integer) : "Auto-return speed" : 0
 ]
 
-@SolidClass base(Targetname, Global, Target, Angles, RenderFields, MomentaryRotButtonBase, CustomObjectHint, ZHLT) = momentary_rot_button : "Direct wheel control"
+@SolidClass base(Targetname, Global, Target, MoveWith, Angles, RenderFields, MomentaryRotButtonBase, CustomObjectHint, ZHLT) = momentary_rot_button : "Direct wheel control"
 [
 	spawnflags(flags) =
 	[
@@ -8812,7 +8819,7 @@
 	[
 		0 : "Clear suggested schedule"
 		1 : "Move away from spot"
-		2 : "Cover or retreat from spot"
+		2 : "Retreat from spot"
 		3 : "Investigate spot"
 		4 : "Turn to spot"
 		5 : "Move to spot"
@@ -9094,10 +9101,10 @@
 	moveto(string) : "Path Corner"
 	spawnflags(flags) =
 	[
-		1: "Start At Player" : 1
-		2: "Follow Player" : 1
+		1: "Start At Player" : 0
+		2: "Follow Player" : 0
 		4: "Freeze Player" : 0
-		8: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'All Players' flag"
+		8: "All Players" : 0
 		16: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'Force View' flag"
 		32: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'No Instant Turn' flag"
 		64: "Instant Move (no smoothing)" : 0 : "Make the camera move from path to path without any movement smoothing"
@@ -9105,9 +9112,9 @@
 		256: "Player Invulnerable" : 0 : "Player cannot be hurt when camera is active"
 		512: "Ignore Hold Time" : 0 : "Camera ignores hold time and will be turned off when re-triggered"
 		1024: "Alive player only" : 0
-		4096: "Don't fire look target" : 0 : "By default trigger_camera triggers the Target it uses to look at when it releases the player's view. Tick this flag to prevent this weird behavior."
-		8192: "Don't slow down if not Freeze Player" : 0 : "In Half-Life trigger_camera slows down its movement if 'Freeze Player' spawnflag is not set. It's unknown why it's coded this way. Tick this flag to prevent such behavior."
-		16384: "Don't skip the first path corner": 0 : "In Half-Life trigger_camera actually skips moving to the first path corner path. Tick this flag to fix this behavior."
+		4096: "Don't fire look target" : 1 : "By default trigger_camera triggers the Target it uses to look at when it releases the player's view. Tick this flag to prevent this weird behavior."
+		8192: "Don't slow down if not Freeze Player" : 1 : "In Half-Life trigger_camera slows down its movement if 'Freeze Player' spawnflag is not set. It's unknown why it's coded this way. Tick this flag to prevent such behavior."
+		16384: "Don't skip the first path corner": 1 : "In Half-Life trigger_camera actually skips moving to the first path corner path. Tick this flag to fix this behavior."
 		32768: "Instant Initial Turn" : 0
 		65536: "Instant Follow Turn" : 0
 	]
@@ -9120,6 +9127,8 @@
 		0 : "No"
 		1 : "USE input"
 	]
+	m_iszTargetWhenPlayerStartsUsing(target_destination) : "Target when player starts using"
+	m_iszTargetWhenPlayerStopsUsing(target_destination) : "Target when player stops using"
 	m_iszTurnedOffTarget(target_destination) : "Target when turned off" : : "Target to trigger when camera is turned off (e.g. when camera hold time expires or camera is set to off via trigger)."
 ]
 
@@ -9678,7 +9687,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Target, DamageType, GibbingPolicy) = trigger_hurt : "Trigger player hurt"
+@SolidClass base(Targetname, MoveWith, Target, DamageType, GibbingPolicy) = trigger_hurt : "Trigger player hurt"
 [
 	spawnflags(flags) =
 	[

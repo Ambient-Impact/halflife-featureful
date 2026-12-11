@@ -762,8 +762,6 @@ public:
 	float m_fStartScale;
 	float m_fOffsetScale;
 	EHANDLE m_hTarget;
-
-	int m_iszAmtFactor;
 };
 LINK_ENTITY_TO_CLASS( render_fader, CRenderFxFader )
 
@@ -1178,7 +1176,7 @@ void PlayCDTrack( int iTrack )
 {
 	if( iTrack < -1 || iTrack > 30 )
 	{
-		ALERT( at_console, "TriggerCDAudio - Track %d out of range\n" );
+		ALERT( at_console, "TriggerCDAudio - Track %d out of range\n", iTrack );
 		return;
 	}
 
@@ -3713,7 +3711,7 @@ float CTriggerChangeValue::OperateFloat(int operation, float oldFloat, float sou
 		break;
 	case ACTION_MOD:
 		if ((int)sourceFloat != 0)
-			return (int)oldFloat / (int)sourceFloat;
+			return (int)oldFloat % (int)sourceFloat;
 		else
 			error = TCV_ERROR_DIV_BY_ZERO;
 		break;
@@ -3910,7 +3908,7 @@ void CTriggerChangeValue::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 #define SF_TRIGGER_CONDITION_IGNORE_FIRST_RESULT (1 << 7)
 #define SF_TRIGGER_CONDITION_DONT_DELAY_FIRST_CHECK (1 << 9)
 
-constexpr float VEC_EQ_EPSILON = 0.03125f;
+constexpr float VEC_EQ_EPSILON = MOVE_EPSILON;
 
 class CTriggerCondition : public CBaseLogic
 {
@@ -4414,6 +4412,7 @@ const char* CTriggerCondition::getValueAsString(const CKeyValue& key)
 #define SF_CAMERA_PLAYER_POSITION	1
 #define SF_CAMERA_PLAYER_TARGET		2
 #define SF_CAMERA_PLAYER_TAKECONTROL 4
+#define SF_CAMERA_ALL_PLAYERS 8
 #define SF_CAMERA_INSTANT_MOVE 64
 #define SF_CAMERA_PLAYER_INVULRENABLE 256
 #define SF_CAMERA_IGNORE_HOLD_TIME 512
@@ -4429,6 +4428,12 @@ class CTriggerCamera : public CBaseDelay
 public:
 	void Spawn() override;
 	void KeyValue( KeyValueData *pkvd ) override;
+	void CameraPlayer(CBasePlayer *pPlayer);
+	void UnCameraPlayer(CBasePlayer *pPlayer);
+	void TurnOnForAllPlayers(bool force);
+	void TurnOffForAllPlayers();
+	int GetCurrentPlayerCount();
+	void TurnOff();
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
 	void EXPORT FollowTarget();
 	void Move();
@@ -4439,12 +4444,10 @@ public:
 
 	int ObjectCaps() override { return CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
 	void UpdateOnRemove() override;
-	void ReleasePlayer();
 	float GetTurnSpeed() const {
 		return m_turnspeed > 0.0f ? m_turnspeed : 40.0f;
 	}
 
-	EHANDLE m_hPlayer;
 	EHANDLE m_hTarget;
 	CBaseEntity *m_pentPath;
 	string_t m_sPath;
@@ -4457,7 +4460,10 @@ public:
 	float m_acceleration;
 	float m_deceleration;
 	bool m_state;
+	bool m_bCopiedPlayerModel;
 	float m_turnspeed;
+	string_t m_iszTargetWhenPlayerStartsUsing;
+	string_t m_iszTargetWhenPlayerStopsUsing;
 	string_t m_iszTurnedOffTarget;
 	int m_stopByPlayerInput; // don't save, this is going to spawnflags
 };
@@ -4467,7 +4473,6 @@ LINK_ENTITY_TO_CLASS( trigger_camera, CTriggerCamera )
 // Global Savedata for changelevel friction modifier
 TYPEDESCRIPTION	CTriggerCamera::m_SaveData[] =
 {
-	DEFINE_FIELD( CTriggerCamera, m_hPlayer, FIELD_EHANDLE ),
 	DEFINE_FIELD( CTriggerCamera, m_hTarget, FIELD_EHANDLE ),
 	DEFINE_FIELD( CTriggerCamera, m_pentPath, FIELD_CLASSPTR ),
 	DEFINE_FIELD( CTriggerCamera, m_sPath, FIELD_STRING ),
@@ -4481,6 +4486,8 @@ TYPEDESCRIPTION	CTriggerCamera::m_SaveData[] =
 	DEFINE_FIELD( CTriggerCamera, m_deceleration, FIELD_FLOAT ),
 	DEFINE_FIELD( CTriggerCamera, m_state, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CTriggerCamera, m_turnspeed, FIELD_FLOAT ),
+	DEFINE_FIELD( CTriggerCamera, m_iszTargetWhenPlayerStartsUsing, FIELD_STRING ),
+	DEFINE_FIELD( CTriggerCamera, m_iszTargetWhenPlayerStopsUsing, FIELD_STRING ),
 	DEFINE_FIELD( CTriggerCamera, m_iszTurnedOffTarget, FIELD_STRING ),
 };
 
@@ -4537,6 +4544,16 @@ void CTriggerCamera::KeyValue( KeyValueData *pkvd )
 		m_turnspeed = atof(pkvd->szValue);
 		pkvd->fHandled = true;
 	}
+	else if ( FStrEq(pkvd->szKeyName, "m_iszTargetWhenPlayerStartsUsing" ) )
+	{
+		m_iszTargetWhenPlayerStartsUsing = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
+	else if ( FStrEq(pkvd->szKeyName, "m_iszTargetWhenPlayerStopsUsing" ) )
+	{
+		m_iszTargetWhenPlayerStopsUsing = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
 	else if ( FStrEq(pkvd->szKeyName, "m_iszTurnedOffTarget" ) )
 	{
 		m_iszTurnedOffTarget = ALLOC_STRING(pkvd->szValue);
@@ -4546,24 +4563,32 @@ void CTriggerCamera::KeyValue( KeyValueData *pkvd )
 		CBaseDelay::KeyValue( pkvd );
 }
 
-void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+void CTriggerCamera::CameraPlayer(CBasePlayer *pPlayer)
 {
-	if( !ShouldToggle( useType, m_state ) )
-		return;
-
-	// Toggle state
-	m_state = !m_state;
-	if( !m_state )
-	{
-		m_flReturnTime = gpGlobals->time;
-		return;
-	}
-	CBasePlayer* pPlayer = g_pGameRules->EffectivePlayer(pActivator);
 	if (!pPlayer)
 		return;
 
 	if (FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_ALIVE_ONLY) && !pPlayer->IsAlive())
 		return;
+
+	if (pPlayer->m_camera == this)
+		return;
+
+	CTriggerCamera *previous = pPlayer->m_camera.Entity<CTriggerCamera>();
+
+	if (previous && previous != this)
+		previous->UnCameraPlayer(pPlayer);
+
+	if (!m_bCopiedPlayerModel && pPlayer->pev->model)
+	{
+		SET_MODEL( edict(), STRING(pPlayer->pev->model) );
+		m_bCopiedPlayerModel = true;
+	}
+
+	if (FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL ))
+	{
+		pPlayer->EnableControl(false);
+	}
 
 	pPlayer->m_cameraFlags = 0;
 	if (FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_INVULRENABLE))
@@ -4571,32 +4596,146 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 		SetBits(pPlayer->m_cameraFlags, PLAYER_CAMERA_INVULNERABLE);
 	}
 
-	pActivator = pPlayer;
-	m_hPlayer = pPlayer;
+	if (pPlayer->m_pActiveItem)
+	{
+		CConfigurableWeapon* pWeapon = pPlayer->m_pActiveItem->MyConfigurableWeaponPointer();
+		if (pWeapon)
+		{
+			pWeapon->ResetZoom(SwitchModeReason::Forced);
+		}
+	}
+
+	SET_VIEW( pPlayer->edict(), edict() );
+	pPlayer->m_hViewEntity = this;
+
+	if (!FStringNull(m_iszTargetWhenPlayerStartsUsing) && pPlayer->m_camera != this)
+		FireTargets(STRING(m_iszTargetWhenPlayerStartsUsing), pPlayer, this);
+
 	pPlayer->m_camera = this;
+}
+
+void CTriggerCamera::UnCameraPlayer(CBasePlayer *pPlayer)
+{
+	if (!pPlayer || pPlayer->m_camera != this)
+		return;
+
+	if (FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL ))
+		pPlayer->EnableControl(true);
+
+	SET_VIEW( pPlayer->edict(), pPlayer->edict() );
+	pPlayer->m_camera = 0;
+	pPlayer->m_cameraFlags = 0;
+	pPlayer->m_hViewEntity = 0;
+	pPlayer->m_bResetViewEntity = false;
+
+	if (!FStringNull(m_iszTargetWhenPlayerStopsUsing))
+		FireTargets(STRING(m_iszTargetWhenPlayerStopsUsing), pPlayer, this);
+}
+
+void CTriggerCamera::TurnOnForAllPlayers(bool force)
+{
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	{
+		CBasePlayer* pPlayer = (CBasePlayer*)UTIL_PlayerByIndex(i);
+		if (force)
+			CameraPlayer(pPlayer);
+		else if (pPlayer && pPlayer->m_camera == 0)
+			CameraPlayer(pPlayer);
+	}
+}
+
+void CTriggerCamera::TurnOffForAllPlayers()
+{
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+		UnCameraPlayer((CBasePlayer*)UTIL_PlayerByIndex(i));
+}
+
+int CTriggerCamera::GetCurrentPlayerCount()
+{
+	int count = 0;
+
+	for (int i = 1; i <= gpGlobals->maxClients; ++i)
+	{
+		CBasePlayer *player = (CBasePlayer*)UTIL_PlayerByIndex(i);
+
+		if (player && player->m_camera == this)
+			count++;
+	}
+
+	return count;
+}
+
+void CTriggerCamera::TurnOff()
+{
+	TurnOffForAllPlayers();
+
+	pev->avelocity = g_vecZero;
+	m_state = false;
+
+	if (!FBitSet(pev->spawnflags, SF_CAMERA_DONT_FIRE_LOOK_TARGET))
+		SUB_UseTargets( this );
+	if (!FStringNull(m_iszTurnedOffTarget))
+		FireTargets(STRING(m_iszTurnedOffTarget), this, this);
+}
+
+void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	bool oldState = m_state;
+
+	if (ShouldToggle( useType, m_state ))
+	{
+		m_state = !m_state;
+
+		if (m_state)
+		{
+			SetThink(&CTriggerCamera::FollowTarget);
+			pev->nextthink = gpGlobals->time;
+		}
+	}
+
+	CBasePlayer* pPlayer = g_pGameRules->EffectivePlayer(pActivator);
+
+	if (m_state)
+	{
+		if (FBitSet(pev->spawnflags, SF_CAMERA_ALL_PLAYERS))
+		{
+			TurnOnForAllPlayers(true);
+		}
+		else if (pPlayer && pPlayer->m_camera != this)
+		{
+			CameraPlayer(pPlayer);
+		}
+	}
+	else if (!m_state
+			 && (!FBitSet(pev->spawnflags, SF_CAMERA_ALL_PLAYERS) || (pPlayer && !pPlayer->m_bConnected))
+			 && oldState && pPlayer && pPlayer->m_camera == this)
+	{
+		UnCameraPlayer(pPlayer);
+		pPlayer = nullptr;
+
+		if (GetCurrentPlayerCount() > 0)
+			m_state = true;
+	}
+
+	if (!m_state)
+	{
+		TurnOff();
+		return;
+	}
+	if (oldState)
+		return;
 
 	m_flReturnTime = gpGlobals->time + m_flWait;
 	pev->speed = m_initialSpeed;
 	m_targetSpeed = m_initialSpeed;
 
-	if( FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TARGET ) )
+	if (FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TARGET ))
 	{
-		m_hTarget = m_hPlayer;
+		m_hTarget = pPlayer;
 	}
 	else
 	{
 		m_hTarget = GetNextTarget();
-	}
-
-	// Nothing to look at!
-	if( m_hTarget == 0 )
-	{
-		return;
-	}
-
-	if( FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL ) )
-	{
-		pPlayer->EnableControl( false );
 	}
 
 	if( m_sPath )
@@ -4618,35 +4757,28 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	}
 
 	// copy over player information
-	if( FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_POSITION ) )
+	if( FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_POSITION ) && pPlayer )
 	{
-		UTIL_SetOrigin( pev, pActivator->pev->origin + pActivator->pev->view_ofs );
-		pev->angles.x = -pActivator->pev->angles.x;
-		pev->angles.y = pActivator->pev->angles.y;
+		UTIL_SetOrigin( pev, pPlayer->pev->origin + pPlayer->pev->view_ofs );
+		pev->angles.x = -pPlayer->pev->angles.x;
+		pev->angles.y = pPlayer->pev->angles.y;
 		pev->angles.z = 0;
-		pev->velocity = pActivator->pev->velocity;
+		pev->velocity = pPlayer->pev->velocity;
 	}
 	else
 	{
-		pev->velocity = Vector( 0, 0, 0 );
+		pev->velocity = g_vecZero;
 
 		if (FBitSet(pev->spawnflags, SF_CAMERA_INSTANT_INITIAL_TURN))
 		{
-			Vector vecAnglesGoal = UTIL_VecToAngles( m_hTarget->pev->origin - pev->origin );
-			vecAnglesGoal.x = -vecAnglesGoal.x;
-			pev->angles = vecAnglesGoal;
+			if (m_hTarget != 0)
+			{
+				Vector vecAnglesGoal = UTIL_VecToAngles( m_hTarget->pev->origin - pev->origin );
+				vecAnglesGoal.x = -vecAnglesGoal.x;
+				pev->angles = vecAnglesGoal;
+			}
 		}
 	}
-
-	SET_VIEW( pActivator->edict(), edict() );
-
-	pPlayer->m_hViewEntity = this;
-
-	SET_MODEL( ENT( pev ), STRING( pActivator->pev->model ) );
-
-	// follow the player down
-	SetThink( &CTriggerCamera::FollowTarget );
-	pev->nextthink = gpGlobals->time;
 
 	if (m_pentPath && FBitSet(pev->spawnflags, SF_CAMERA_DONT_SKIP_FIRST_PATH_CORNER))
 	{
@@ -4663,68 +4795,78 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 
 void CTriggerCamera::FollowTarget()
 {
-	if( m_hPlayer == 0 )
-		return;
-
-	CBasePlayer* player = static_cast<CBasePlayer*>(static_cast<CBaseEntity*>(m_hPlayer));
-	const bool playerIsAlive = player->IsAlive();
-	const bool shouldTurnOff = !playerIsAlive && FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_ALIVE_ONLY);
-	const bool shouldGoOff = FBitSet(pev->spawnflags, SF_CAMERA_IGNORE_HOLD_TIME) ? !m_state : m_flReturnTime < gpGlobals->time;
-
-	if( m_hTarget == 0 || shouldGoOff || shouldTurnOff )
+	if (!m_state || ( !FBitSet(pev->spawnflags, SF_CAMERA_IGNORE_HOLD_TIME) && gpGlobals->time > m_flReturnTime ))
 	{
-		const bool shouldReset = !playerIsAlive && FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL );
-
-		if( playerIsAlive || shouldReset || shouldTurnOff )
-		{
-			ReleasePlayer();
-		}
-
-		player->m_camera = 0;
-		player->m_cameraFlags = 0;
-		player->m_hViewEntity = 0;
-		player->m_bResetViewEntity = false;
-
-		if (!FBitSet(pev->spawnflags, SF_CAMERA_DONT_FIRE_LOOK_TARGET))
-			SUB_UseTargets( this );
-		if (!FStringNull(m_iszTurnedOffTarget))
-			FireTargets(STRING(m_iszTurnedOffTarget), player, this);
-		pev->avelocity = Vector( 0, 0, 0 );
-		m_state = false;
+		TurnOff();
 		return;
 	}
 
-	Vector vecGoal = UTIL_VecToAngles( m_hTarget->pev->origin - pev->origin );
-	vecGoal.x = -vecGoal.x;
-
-	if (!FBitSet(pev->spawnflags, SF_CAMERA_INSTANT_FOLLOW_TURN))
+	if (FBitSet(pev->spawnflags, SF_CAMERA_ALL_PLAYERS))
 	{
-		if( pev->angles.y > 360 )
-			pev->angles.y -= 360;
-
-		if( pev->angles.y < 0 )
-			pev->angles.y += 360;
-
-		float dx = vecGoal.x - pev->angles.x;
-		float dy = vecGoal.y - pev->angles.y;
-
-		if( dx < -180 )
-			dx += 360;
-		if( dx > 180 )
-			dx = dx - 360;
-
-		if( dy < -180 )
-			dy += 360;
-		if( dy > 180 )
-			dy = dy - 360;
-
-		const float turnSpeed = GetTurnSpeed();
-		pev->avelocity.x = dx * turnSpeed * 0.01f;
-		pev->avelocity.y = dy * turnSpeed * 0.01f;
+		TurnOnForAllPlayers(false);
 	}
 	else
 	{
-		pev->angles = vecGoal;
+		for (int i = 1; i <= gpGlobals->maxClients; ++i)
+		{
+			CBasePlayer *player = (CBasePlayer*)UTIL_PlayerByIndex(i);
+
+			if (player)
+			{
+				const bool playerIsAlive = player->IsAlive();
+				const bool shouldDetach = !playerIsAlive && FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_ALIVE_ONLY);
+
+				if (shouldDetach)
+				{
+					UnCameraPlayer( player );
+				}
+				/*else if (!playerIsAlive)
+				{
+					SET_VIEW( player->edict(), player->edict() );
+					if (FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL ))
+						player->EnableControl(true);
+				}*/
+			}
+		}
+	}
+
+	if (m_hTarget == 0 && pev->target)
+		m_hTarget = GetNextTarget();
+
+	if (m_hTarget != 0)
+	{
+		Vector vecGoal = UTIL_VecToAngles( m_hTarget->pev->origin - pev->origin );
+		vecGoal.x = -vecGoal.x;
+
+		if (!FBitSet(pev->spawnflags, SF_CAMERA_INSTANT_FOLLOW_TURN))
+		{
+			if( pev->angles.y > 360 )
+				pev->angles.y -= 360;
+
+			if( pev->angles.y < 0 )
+				pev->angles.y += 360;
+
+			float dx = vecGoal.x - pev->angles.x;
+			float dy = vecGoal.y - pev->angles.y;
+
+			if( dx < -180 )
+				dx += 360;
+			if( dx > 180 )
+				dx = dx - 360;
+
+			if( dy < -180 )
+				dy += 360;
+			if( dy > 180 )
+				dy = dy - 360;
+
+			const float turnSpeed = GetTurnSpeed();
+			pev->avelocity.x = dx * turnSpeed * 0.01f;
+			pev->avelocity.y = dy * turnSpeed * 0.01f;
+		}
+		else
+		{
+			pev->angles = vecGoal;
+		}
 	}
 
 	if (!FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL) && !FBitSet(pev->spawnflags, SF_CAMERA_DONT_SLOW_DOWN_IF_NOT_FREEZE))
@@ -4801,21 +4943,10 @@ void CTriggerCamera::UpdateOnRemove()
 {
 	if (m_state)
 	{
-		ReleasePlayer();
+		TurnOffForAllPlayers();
 		m_state = false;
 	}
 	CBaseDelay::UpdateOnRemove();
-}
-
-void CTriggerCamera::ReleasePlayer()
-{
-	CBasePlayer* player = static_cast<CBasePlayer*>(static_cast<CBaseEntity*>(m_hPlayer));
-	if (player)
-	{
-		SET_VIEW( player->edict(), player->edict() );
-		if (FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL ))
-			player->EnableControl( true );
-	}
 }
 
 #if FEATURE_TRIGGER_RANDOM
@@ -5741,7 +5872,7 @@ public:
 	static	TYPEDESCRIPTION m_SaveData[];
 
 private:
-	int		m_iszPath;
+	string_t m_iszPath;
 };
 LINK_ENTITY_TO_CLASS( trigger_startpatrol, CTriggerSetPatrol )
 
@@ -6501,8 +6632,11 @@ void CTriggerCommand::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 
 	if (pev->netname)
 	{
-		sprintf( szCommand, "%s\n", STRING(pev->netname) );
-		SERVER_COMMAND( szCommand );
+		int result = safe_snprintf( szCommand, sizeof(szCommand), "%s\n", STRING(pev->netname) );
+		if (result >= 0 && result < sizeof(szCommand))
+			SERVER_COMMAND(szCommand);
+		else
+			ALERT(at_error, "%s: command length overflow\n", STRING(pev->classname));
 	}
 }
 #endif
@@ -6873,7 +7007,7 @@ void CTriggerEntityIterator::KeyValue(KeyValueData *pkvd)
 		m_nameFilter = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = true;
 	}
-	if (FStrEq(pkvd->szKeyName, "classname_filter"))
+	else if (FStrEq(pkvd->szKeyName, "classname_filter"))
 	{
 		m_classnameFilter = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = true;
@@ -8091,17 +8225,20 @@ public:
 			return;
 		}
 
-		TraceResult tr;
+		Vector vecTargetOrg;
+		if (!TryCalcLocus_Position(this, pOther, STRING(pev->target), vecTargetOrg))
+			return;
+
 		float flGravity = g_psv_gravity->value;
 
 		if (pOther->pev->gravity > 0.0f)
 		{
 			flGravity *= pOther->pev->gravity;
 		}
-
-		Vector vecTargetOrg;
-		if (!TryCalcLocus_Position(this, pOther, STRING(pev->target), vecTargetOrg))
-			return;
+		if (flGravity < 1)
+		{
+			flGravity = 1; // avoid division by zero or by very small number
+		}
 
 		float height = m_flHeight;
 		if (height <= 0.0f)
@@ -8122,10 +8259,6 @@ public:
 		vecMidPoint.z = pOther->pev->origin.z + height;
 
 		//DrawBeamLine(vecMidPoint, vecMidPoint + Vector(0,0,16), Color3(255, 255, 0), 20);
-
-		//UTIL_TraceLine(vecMidPoint, vecMidPoint + Vector(0,0,height), ignore_monsters, ENT(pev), &tr);
-		//vecMidPoint = tr.vecEndPos;
-		//vecMidPoint.z -= 15; (subtract so we don't hit the ceiling)
 
 		// How high should we travel to reach the apex
 		float distance1 = (vecMidPoint.z - pOther->pev->origin.z);

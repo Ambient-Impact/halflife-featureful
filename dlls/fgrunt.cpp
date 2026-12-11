@@ -471,38 +471,13 @@ void CHFGrunt::ReportAIState(ALERT_TYPE level)
 //=========================================================
 
 //=========================================================
-// FGruntFail
-//=========================================================
-Task_t	tlFGruntFail[] =
-{
-	{ TASK_STOP_MOVING,			0				},
-	{ TASK_SET_ACTIVITY,		(float)ACT_IDLE },
-	{ TASK_WAIT,				(float)2		},
-	{ TASK_WAIT_PVS,			(float)0		},
-};
-
-Schedule_t	slFGruntFail[] =
-{
-	{
-		tlFGruntFail,
-		ARRAYSIZE ( tlFGruntFail ),
-		bits_COND_CAN_RANGE_ATTACK1 |
-		bits_COND_CAN_RANGE_ATTACK2 |
-		bits_COND_CAN_MELEE_ATTACK1 |
-		bits_COND_CAN_MELEE_ATTACK2,
-		0,
-		"FGrunt Fail"
-	},
-};
-
-//=========================================================
 // FGrunt Combat Fail
 //=========================================================
 Task_t	tlFGruntCombatFail[] =
 {
 	{ TASK_STOP_MOVING,			0				},
 	{ TASK_SET_ACTIVITY,		(float)ACT_IDLE },
-	{ TASK_WAIT_FACE_ENEMY,		(float)2		},
+	{ TASK_WAIT_FAIL_FACE_ENEMY,	0.0f		},
 	{ TASK_WAIT_PVS,			(float)0		},
 };
 
@@ -510,9 +485,9 @@ Schedule_t	slFGruntCombatFail[] =
 {
 	{
 		tlFGruntCombatFail,
-		ARRAYSIZE ( tlFGruntCombatFail ),
 		bits_COND_CAN_RANGE_ATTACK1	|
-		bits_COND_CAN_RANGE_ATTACK2,
+		bits_COND_CAN_RANGE_ATTACK2 |
+		bits_COND_NEW_ENEMY,
 		0,
 		"FGrunt Combat Fail"
 	},
@@ -538,7 +513,6 @@ Schedule_t	slFGruntVictoryDance[] =
 {
 	{
 		tlFGruntVictoryDance,
-		ARRAYSIZE ( tlFGruntVictoryDance ),
 		bits_COND_NEW_ENEMY		|
 		bits_COND_HEAR_SOUND |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -566,7 +540,6 @@ Schedule_t slFGruntEstablishLineOfFire[] =
 {
 	{
 		tlFGruntEstablishLineOfFire,
-		ARRAYSIZE ( tlFGruntEstablishLineOfFire ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -596,7 +569,6 @@ Schedule_t	slFGruntFoundEnemy[] =
 {
 	{
 		tlFGruntFoundEnemy,
-		ARRAYSIZE ( tlFGruntFoundEnemy ),
 		bits_COND_HEAR_SOUND,
 
 		bits_SOUND_DANGER,
@@ -620,7 +592,6 @@ Schedule_t	slFGruntCombatFace[] =
 {
 	{
 		tlFGruntCombatFace1,
-		ARRAYSIZE ( tlFGruntCombatFace1 ),
 		bits_COND_NEW_ENEMY				|
 		bits_COND_ENEMY_DEAD			|
 		bits_COND_ENEMY_LOST			|
@@ -661,7 +632,6 @@ Schedule_t	slFGruntSignalSuppress[] =
 {
 	{
 		tlFGruntSignalSuppress,
-		ARRAYSIZE ( tlFGruntSignalSuppress ),
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
 		bits_COND_LIGHT_DAMAGE		|
@@ -699,7 +669,6 @@ Schedule_t	slFGruntSuppress[] =
 {
 	{
 		tlFGruntSuppress,
-		ARRAYSIZE ( tlFGruntSuppress ),
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
 		bits_COND_LIGHT_DAMAGE		|
@@ -730,7 +699,6 @@ Schedule_t	slFGruntWaitInCover[] =
 {
 	{
 		tlFGruntWaitInCover,
-		ARRAYSIZE ( tlFGruntWaitInCover ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_HEAR_SOUND		|
 		bits_COND_CAN_RANGE_ATTACK1	|
@@ -764,7 +732,6 @@ Schedule_t	slFGruntTakeCover[] =
 {
 	{
 		tlFGruntTakeCover1,
-		ARRAYSIZE ( tlFGruntTakeCover1 ),
 		0,
 		0,
 		"TakeCover"
@@ -790,7 +757,6 @@ Schedule_t	slFGruntGrenadeCover[] =
 {
 	{
 		tlFGruntGrenadeCover1,
-		ARRAYSIZE ( tlFGruntGrenadeCover1 ),
 		0,
 		0,
 		"GrenadeCover"
@@ -812,7 +778,6 @@ Schedule_t	slFGruntTossGrenadeCover[] =
 {
 	{
 		tlFGruntTossGrenadeCover1,
-		ARRAYSIZE ( tlFGruntTossGrenadeCover1 ),
 		0,
 		0,
 		"TossGrenadeCover"
@@ -837,7 +802,6 @@ Schedule_t	slFGruntTakeCoverFromBestSound[] =
 {
 	{
 		tlFGruntTakeCoverFromBestSound,
-		ARRAYSIZE ( tlFGruntTakeCoverFromBestSound ),
 		0,
 		0,
 		"FGruntTakeCoverFromBestSound"
@@ -863,7 +827,6 @@ Schedule_t slFGruntHideReload[] =
 {
 	{
 		tlFGruntHideReload,
-		ARRAYSIZE ( tlFGruntHideReload ),
 		bits_COND_HEAVY_DAMAGE	|
 		bits_COND_ENEMY_DEAD	| // stop running away if enemy is already dead
 		bits_COND_ENEMY_LOST	|
@@ -889,7 +852,6 @@ Schedule_t	slFGruntSweep[] =
 {
 	{
 		tlFGruntSweep,
-		ARRAYSIZE ( tlFGruntSweep ),
 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
@@ -931,7 +893,6 @@ Schedule_t	slFGruntRangeAttack1A[] =
 {
 	{
 		tlFGruntRangeAttack1A,
-		ARRAYSIZE ( tlFGruntRangeAttack1A ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -972,7 +933,6 @@ Schedule_t	slFGruntRangeAttack1B[] =
 {
 	{
 		tlFGruntRangeAttack1B,
-		ARRAYSIZE ( tlFGruntRangeAttack1B ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -1003,7 +963,6 @@ Schedule_t	slFGruntRangeAttack2[] =
 {
 	{
 		tlFGruntRangeAttack2,
-		ARRAYSIZE ( tlFGruntRangeAttack2 ),
 		0,
 		0,
 		"RangeAttack2"
@@ -1025,7 +984,6 @@ Schedule_t	slFGruntRepel[] =
 {
 	{
 		tlFGruntRepel,
-		ARRAYSIZE ( tlFGruntRepel ),
 		bits_COND_SEE_ENEMY			|
 		bits_COND_NEW_ENEMY			|
 		bits_COND_LIGHT_DAMAGE		|
@@ -1054,7 +1012,6 @@ Schedule_t	slFGruntRepelAttack[] =
 {
 	{
 		tlFGruntRepelAttack,
-		ARRAYSIZE ( tlFGruntRepelAttack ),
 		bits_COND_ENEMY_OCCLUDED,
 		0,
 		"Repel Attack"
@@ -1063,7 +1020,6 @@ Schedule_t	slFGruntRepelAttack[] =
 
 DEFINE_CUSTOM_SCHEDULES( CHFGrunt )
 {
-	slFGruntFail,
 	slFGruntCombatFail,
 	slFGruntVictoryDance,
 	slFGruntEstablishLineOfFire,
@@ -1171,7 +1127,7 @@ CBaseEntity* CHFGrunt::DropMyItem(const char* entityName, const Vector& vecGunPo
 
 void CHFGrunt::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
@@ -2250,7 +2206,7 @@ Schedule_t* CHFGrunt::GetScheduleOfType ( int Type )
 				return &slFGruntCombatFail[ 0 ];
 			}
 
-			return &slFGruntFail[ 0 ];
+			return CTalkMonster::GetScheduleOfType(SCHED_FAIL);
 		}
 		break;
 	case SCHED_HGRUNT_ALLY_REPEL:
@@ -2612,7 +2568,7 @@ Schedule_t *CHFGrunt::GetSchedule()
 		if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) && CanIdleFlinch() )
 		{
 			// flinch if hurt
-			return GetScheduleOfType( SCHED_SMALL_FLINCH );
+			return GetScheduleOfType( SCHED_ALERT_SMALL_FLINCH );
 		}
 
 		Schedule_t* reloadSched = GetIdleReloadSchedule();
@@ -3140,7 +3096,7 @@ void CTorch::UpdateOnRemove()
 
 void CTorch::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		if (!isGibbed) {
 			pev->body = TORCH_GUN_NONE;
@@ -3378,7 +3334,6 @@ Schedule_t	slMedicHeal[] =
 {
 	{
 		tlMedicHeal,
-		ARRAYSIZE ( tlMedicHeal ),
 		bits_COND_LIGHT_DAMAGE|
 		bits_COND_HEAVY_DAMAGE|
 		bits_COND_HEAR_SOUND|
@@ -3398,7 +3353,6 @@ Schedule_t	slMedicRestoreTarget[] =
 {
 	{
 		tlMedicRestoreTarget,
-		ARRAYSIZE ( tlMedicRestoreTarget ),
 		0,
 		0,
 		"Restore Target"
@@ -3414,7 +3368,6 @@ Schedule_t	slMedicDrawGun[] =
 {
 	{
 		tlMedicDrawGun,
-		ARRAYSIZE ( tlMedicDrawGun ),
 		0,	// Don't interrupt or he'll end up running around with a needle all the time
 		0,
 		"DrawGun"
@@ -3862,7 +3815,7 @@ void CMedic::GibMonster()
 
 void CMedic::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		if (!isGibbed) {
 			SetBodygroup( gunGroup, MEDIC_GUN_NONE );

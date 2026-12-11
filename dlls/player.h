@@ -516,6 +516,7 @@ private:
 public:
 	short m_movementState; // no need to save
 
+	bool m_bConnected;
 	bool m_bSentMessages;
 	bool m_bSentVisibilityMessages;
 
@@ -625,8 +626,8 @@ public:
 	int m_ToolReadyBits;
 	int m_ToolUnalignedBits;
 	int m_ClientToolUnalignedBits;
-	edict_t* m_UseToolTriggers[32];
-	byte m_UseToolAmmoCosts[32];
+	edict_t* m_UseToolTriggers[MAX_TOOL_WEAPONS];
+	byte m_UseToolAmmoCosts[MAX_TOOL_WEAPONS];
 
 	int GetMaxAmmo(int ammoIndex);
 	int m_maxAmmoOverride[MAX_AMMO_TYPES];

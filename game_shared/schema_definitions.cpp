@@ -745,6 +745,10 @@ const char* const json_schemas::definitions = R"(
 				"type": "number",
 				"minimum": 0.0,
 				"maximum": 1.0
+			},
+			"combat_volume": {
+				"type": "integer",
+				"minimum": 0
 			}
 		},
 		"additionalProperties": false
@@ -1072,6 +1076,14 @@ R"(
 			},
 			"allow_hit_on_ground": {
 				"type": "boolean"
+			},
+			"jump_combat_volume": {
+				"type": "integer",
+				"minimum": 0
+			},
+			"hit_combat_volume": {
+				"type": "integer",
+				"minimum": 0
 			}
 		},
 		"additionalProperties": false,
@@ -1701,6 +1713,12 @@ R"(
 					},
 					"cover_from_danger": {
 						"type": "boolean"
+					},
+					"fall_off_ledges": {
+						"type": "boolean"
+					},
+					"on_follow_fail": {
+						"enum": ["retry", "stop", "try_nearest_node"]
 					}
 				},
 				"additionalProperties": false
