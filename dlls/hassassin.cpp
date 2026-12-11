@@ -522,7 +522,7 @@ Task_t tlAssassinFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT_FACE_ENEMY, (float)2 },
+	{ TASK_WAIT_FAIL_FACE_ENEMY, 0.0f },
 	// { TASK_WAIT_PVS, (float)0 },
 	{ TASK_SET_SCHEDULE, (float)SCHED_CHASE_ENEMY },
 };
@@ -531,13 +531,13 @@ Schedule_t slAssassinFail[] =
 {
 	{
 		tlAssassinFail,
-		ARRAYSIZE( tlAssassinFail ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_PROVOKED |
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2 |
 		bits_COND_CAN_MELEE_ATTACK1 |
+		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER |
 		bits_SOUND_PLAYER_IF_NOT_ALLY,
@@ -560,7 +560,6 @@ Schedule_t slAssassinExposed[] =
 {
 	{
 		tlAssassinExposed,
-		ARRAYSIZE( tlAssassinExposed ),
 		bits_COND_CAN_MELEE_ATTACK1,
 		0,
 		"AssassinExposed",
@@ -587,7 +586,6 @@ Schedule_t slAssassinTakeCoverFromEnemy[] =
 {
 	{
 		tlAssassinTakeCoverFromEnemy,
-		ARRAYSIZE( tlAssassinTakeCoverFromEnemy ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CAN_MELEE_ATTACK1 |
 		bits_COND_HEAR_SOUND,
@@ -618,7 +616,6 @@ Schedule_t slAssassinTakeCoverFromEnemy2[] =
 {
 	{
 		tlAssassinTakeCoverFromEnemy2,
-		ARRAYSIZE( tlAssassinTakeCoverFromEnemy2 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CAN_MELEE_ATTACK2 |
 		bits_COND_HEAR_SOUND,
@@ -645,7 +642,6 @@ Schedule_t slAssassinTakeCoverFromBestSound[] =
 {
 	{
 		tlAssassinTakeCoverFromBestSound,
-		ARRAYSIZE( tlAssassinTakeCoverFromBestSound ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"AssassinTakeCoverFromBestSound"
@@ -667,7 +663,6 @@ Schedule_t slAssassinHide[] =
 {
 	{
 		tlAssassinHide,
-		ARRAYSIZE( tlAssassinHide ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_ENEMY |
 		bits_COND_SEE_FEAR |
@@ -695,7 +690,6 @@ Schedule_t slAssassinHunt[] =
 {
 	{
 		tlAssassinHunt,
-		ARRAYSIZE( tlAssassinHunt ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		// bits_COND_SEE_ENEMY |
@@ -720,7 +714,6 @@ Schedule_t slAssassinJump[] =
 {
 	{
 		tlAssassinJump,
-		ARRAYSIZE( tlAssassinJump ),
 		0, 
 		0, 
 		"AssassinJump"
@@ -741,7 +734,6 @@ Schedule_t slAssassinJumpAttack[] =
 {
 	{
 		tlAssassinJumpAttack,
-		ARRAYSIZE( tlAssassinJumpAttack ),
 		0, 
 		0,
 		"AssassinJumpAttack"
@@ -770,7 +762,6 @@ Schedule_t slAssassinJumpLand[] =
 {
 	{
 		tlAssassinJumpLand,
-		ARRAYSIZE( tlAssassinJumpLand ),
 		0,
 		0,
 		"AssassinJumpLand"

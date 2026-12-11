@@ -276,6 +276,8 @@ struct TraceHullAttackParams
 	const char* missSoundScript = nullptr;
 	const char* soundScript = nullptr;
 	float soundScriptChance = 1.0f;
+
+	optional<int> combatVolume;
 };
 
 #define SF_ITEM_TOUCH_ONLY 128
@@ -738,6 +740,8 @@ public:
 
 	void InsertAISound(int iType, const Vector &vecOrigin, int iVolume, float flDuration);
 	void InsertAISound(int iType, int iVolume, float flDuration);
+	void InsertExtraCombatSound(optional<int> assignedVolume, int defaultVolume = 384);
+	void InsertExtraCombatSound();
 
 	void MarkAsNonBlockerForPlayer();
 
@@ -745,6 +749,7 @@ public:
 	float SharedLootRandomFloat(float low, float high);
 	void DropLoot(bool gibbed);
 
+	bool CustomEquipmentDropIsEmpty();
 	bool DropEquipment(const Vector& gunPos, const Vector& angles, bool extraVelocity);
 	void PrecacheEquipmentDrop();
 
@@ -807,6 +812,17 @@ public:
 
 	float m_flTouchedByJumpPad;
 	float m_flNextPainTime;
+
+	Vector ChildOffsetOrigin; //offset between child and parent origins
+	Vector ChildOffsetAngles; //offset between child and parent angles
+	Vector ChildOldAngles; //old child angles
+	Vector pParentAngles;	//temp container for save parent angles
+	Vector pParentOrigin;	//temp container for save parent origin
+	EHANDLE m_ParentHandle;
+	string_t m_ParentName;
+	void SetParent(string_t newParent);
+	void SetParent() { SetParent(m_ParentName); }
+	void ProcessChild();
 };
 
 // Ugly technique to override base member functions

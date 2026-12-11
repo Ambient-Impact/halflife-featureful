@@ -409,12 +409,28 @@ void PlayMP3( const char* pszMp3, bool loop = false )
 {
 	if( !IsAnyXash() )
 	{
+		auto isSuspiciousPath = [](const char* path)
+		{
+			for (const char* p = path; *p; ++p)
+			{
+				if (*p == '"' || *p == ';' || *p == '\n' || *p == '\r')
+					return true;
+			}
+			return false;
+		};
+
+		if (isSuspiciousPath(pszMp3))
+		{
+			gEngfuncs.Con_Printf("Refusing the play suspicious mp3 path: %s\n", pszMp3);
+			return;
+		}
+
 		char cmd[256];
 
-		if (loop)
-			sprintf( cmd, "mp3 loop \"%s\"\n", pszMp3 );
-		else
-			sprintf( cmd, "mp3 play \"%s\"\n", pszMp3 );
+		const int written = snprintf(cmd, sizeof(cmd), "mp3 %s \"%s\"\n", loop ? "loop" : "play", pszMp3);
+		if (written < 0 || written >= (int)sizeof(cmd))
+			return;
+
 		gEngfuncs.pfnClientCmd( cmd );
 	}
 	else
@@ -678,6 +694,10 @@ void CHud::ParseModConfigs()
 	materialRegistry.ReadFromFile("features/materials.json");
 	g_MaterialRegistry = std::move(materialRegistry);
 
+	FollowerHud followerHud;
+	followerHud.ReadFromFile("sprites/hud_followers.json");
+	m_followersSpec = std::move(followerHud);
+
 	InventoryHudSpec spec;
 	spec.ReadFromFile("sprites/hud_inventory.json");
 	m_inventorySpec = std::move(spec);
@@ -939,7 +959,9 @@ void CHud::Init()
 	gEngfuncs.pfnAddCommand("ent_remove", nullptr);
 	gEngfuncs.pfnAddCommand("noclip_fast", nullptr);
 	gEngfuncs.pfnAddCommand("toggle_frozen", nullptr);
-	gEngfuncs.pfnAddCommand("reset_screenfade", nullptr);
+	gEngfuncs.pfnAddCommand("dropammo2", nullptr);
+	gEngfuncs.pfnAddCommand("dropammo", nullptr);
+	gEngfuncs.pfnAddCommand("drop", nullptr);
 
 	MsgFunc_ResetHUD( 0, 0, NULL );
 	ClientCmd( "richpresence_gamemode\n" );

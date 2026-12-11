@@ -818,6 +818,7 @@ The property keys must be stringified numbers equal to the animation event indic
 * `"miss_soundscript"` - a soundscript to play if trace hull attack didn't hit anything. Must be either the name of the soundscript from **sound/soundscripts.json** or the object defining the soundscript. You should prefer replacing the monster's soundscript via [soundscripts](#soundscripts) when possible.
 * `"soundscript"` - a soundscript to play independent of whether the attack hit something or not. This should be played on a different channel than the `"hit_soundscript"` and `"miss_soundscript"`.
 * `"soundscript_chance"` - the chance of playing the `"soundscript"`, the value in range `[0.0, 1.0]` where 1.0 means play always. This is 1.0 by default for most attacks, with the exception for zombies and panthereyes who have it set to 0.5 for their attacks by default.
+* `"combat_volume"` - the volume (radius) of the AI combat sound produced by the attack, independently of whether it hit something or missed. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
 
 {{% hint warning %}}
 The distance must be large enough for the checking hull to leave the monster's geometry.
@@ -954,6 +955,8 @@ Properties:
 * `"start_frame_fraction"` - a fraction of animation where to actually start the jump. This must be the value between 0 and 1. This is an alternative to `"animation_event"` (these properties can't be defined together), for cases when editing the model events is not an option. E.g. the [panthereye]({{< ref monster_panthereye >}}) sets it to 0.47 by default.
 * `"set_touch_early"` - a boolen: whether the touch function is set at the start of the attack animation, rather than at the moment of actual jump start. This is rather technical and you probably don't need to worry about this option. This is `true` for headcrabs, babycrabs and shockroaches, and `false` for panthereyes.
 * `"allow_hit_on_ground"` - a boolean: whether the leap attach still can do damage when the monster is already on ground. This is rather technical and you probably don't need to worry about this options. This is `false` for headcrabs, babycrabs and shockroaches, and `true` for panthereyes.
+* `"jump_combat_volume"` - the volume (radius) of the AI combat sound produced when monster starts its jump. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
+* `"hit_combat_volume"` - the volume (radius) of the AI combat sound produced when monster hits something with a leap attack. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
 
 ### take_damage
 
@@ -1302,10 +1305,9 @@ Currently this property affects only the following monsters:
 
 Behavior details:
 
-* Each check is independent of others.
+* If the monster's *weapons* value matches several entries, the items will be spawned for each match.
 * Defining the `equipment_drop` completely replaces the item drop rules for the monster. I.e. you can't just replace one weapon drop with another - you must define the full list.
-* Even if the list doesn't contain a weapon, the monster will still change the model to non-weapon body on death.
-* Setting an *empty* array (`[]`) removes the item drop, but the change to non-weapon body is still applied on monster's death.
+* Setting an *empty* array (`[]`) removes the item drop and the monster won't change its model to non-weapon body on death.
 
 Each array item can have the following properties:
 
@@ -2118,6 +2120,56 @@ Note that this won't work if the monster doesn't regard the danger sounds at all
 
 In this example we let zombies flee from danger sounds. We add the danger sound to the list of sounds the monster can regard. Note that in practice it doesn't make sense for zombies to flee from danger as they're not fast enough anyway.
 {{% /details %}}
+
+#### fall_off_ledges
+
+A boolean - whether the monster can fall off the ledges. If not defined, the behavior depends on the `npc_fall_off_ledges` cvar value.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_zombie": {
+        "npc_behavior": {
+            "fall_off_ledges": true
+        }
+    },
+    "monster_scientist": {
+        "npc_behavior": {
+            "fall_off_ledges": false
+        }
+    }
+}
+```
+
+Here we explicitly define that `monster_zombie` can fall off ledges while `monster_scientist` can't - independent of the `npc_fall_off_ledges` cvar value.
+{{% /details %}}
+
+#### on_follow_fail
+
+What to do when the following monster couldn't build a path to the player. Possible values:
+
+* `"retry"` - fail and retry again later. This is default for most monsters.
+* `"stop"` - stop trying and say the stop sentence (like `SC_STOP` or `BA_STOP`). In base Half-Life this was used by scientists by default (in Featureful SDK they used regular 'retry' behavior).
+* `"try_nearest_node"` - try building route to the node nearest to the player.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_cleansuit_scientist": {
+        "npc_behavior": {
+            "on_follow_fail": "try_nearest_node"
+        }
+    },
+    "monster_barney": {
+        "npc_behavior": {
+            "on_follow_fail": "stop"
+        }
+    }
+}
+```
+{{% /details %}}
+
+Individual monster instances can override this behavior via the `Follow fail policy` parameter.
 
 ### soundmask
 

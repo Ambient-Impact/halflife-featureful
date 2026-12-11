@@ -21,8 +21,11 @@
 
 WeaponInfo& AccessWeaponInfo(int id)
 {
-	// TODO: protect against out of bounds access?
 	static WeaponInfo arr[MAX_WEAPONS] = {};
+	static WeaponInfo invalidInfo = {};
+
+	if (id < 0 || id >= MAX_WEAPONS)
+		return invalidInfo;
 	return arr[id];
 }
 
@@ -1288,7 +1291,7 @@ void CConfigurableWeapon::PerformWeaponFire(bool altMode)
 
 	const auto fireType = fire.fireType.Get(altMode);
 	int ammoPerFire = fire.ammoPerFire.Get(altMode);
-	if (!params.toolIcon.empty())
+	if (!params.toolIcon.empty() && params.toolIndex >= 0 && params.toolIndex < MAX_TOOL_WEAPONS)
 	{
 		if (m_pPlayer->m_UseToolAmmoCosts[params.toolIndex] > 0)
 		{
@@ -1859,7 +1862,7 @@ void CConfigurableWeapon::ProjectileAttack(bool altMode)
 	if (!grenadePhys && fire.projectileAdjustToCross.Get(altMode))
 	{
 		TraceResult tr;
-		UTIL_TraceLine(vecHead, vecHead + vecDir * 4096, dont_ignore_monsters, edict(), &tr);
+		UTIL_TraceLine(vecHead, vecHead + vecDir * 4096, dont_ignore_monsters, m_pPlayer->edict(), &tr);
 		vecDir = (tr.vecEndPos - vecSrc).Normalize();
 	}
 
@@ -2130,7 +2133,9 @@ void CConfigurableWeapon::PrintSwitchMessage(bool prevMode)
 		const auto& str = params.altMode.printMessage.Get(prevMode);
 		if (!str.empty())
 		{
+#if !CLIENT_DLL
 			ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, str.c_str());
+#endif
 		}
 	}
 }
@@ -2164,6 +2169,13 @@ void CConfigurableWeapon::SwitchModeNow()
 void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 {
 	const WeaponParameters& params = MyParameters();
+
+#if !CLIENT_DLL
+	if (params.altMode.zoomFOV && m_pPlayer->m_camera != 0)
+	{
+		return;
+	}
+#endif
 
 	if (params.altMode.zoomFOV && !m_pPlayer->m_bResumeZoom)
 	{
@@ -3578,7 +3590,9 @@ void CConfigurableWeapon::PrintToolDenyMessage()
 	if (!params.toolDenyMessage.empty() && m_toolDenyMessageTime <= gpGlobals->time)
 	{
 		m_toolDenyMessageTime = gpGlobals->time + 1.0f;
+#if !CLIENT_DLL
 		ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, params.toolDenyMessage.c_str());
+#endif
 	}
 }
 

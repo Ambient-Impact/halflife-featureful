@@ -49,6 +49,7 @@
 #include "fixed_vector.h"
 
 #include "hud_renderer.h"
+#include "followers_hud.h"
 #include "inventory_hud.h"
 #include "objecthint_manager.h"
 #include "message_strings.h"
@@ -139,6 +140,9 @@ public:
 	int MsgFunc_WeapPickup( const char *pszName, int iSize, void *pbuf );
 	int MsgFunc_ItemPickup( const char *pszName, int iSize, void *pbuf );
 	int MsgFunc_HideWeapon( const char *pszName, int iSize, void *pbuf );
+	int MsgFunc_AddFollower( const char *pszName, int iSize, void *pbuf );
+	int MsgFunc_UpdFollower( const char *pszName, int iSize, void *pbuf );
+	int MsgFunc_DelFollower( const char *pszName, int iSize, void *pbuf );
 
 	void SlotInput( int iSlot );
 	void _cdecl UserCmd_Slot1();
@@ -469,6 +473,8 @@ protected:
 
 	// an array of colors...one color for each line
 	float *m_pflNameColors[MAX_STATUSBAR_LINES];
+
+	cvar_t* hudcenter_id;
 };
 
 struct extra_player_info_t
@@ -695,6 +701,7 @@ public:
 	static char *BufferedLocaliseTextString( const char *msg );
 	const char *LookupString( const char *msg_name, int *msg_dest = NULL );
 	int MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf );
+	void LocalPrint(int msg_dest, const char* text);
 };
 
 //
@@ -789,7 +796,6 @@ private:
 //
 //-----------------------------------------------------
 //
-#define MAX_SPRITE_NAME_LENGTH	24
 
 struct inventory_t
 {
@@ -1427,6 +1433,7 @@ public:
 
 	bool m_bFlashlight;
 
+	FollowerHud m_followersSpec;
 	InventoryHudSpec m_inventorySpec;
 	MessageStrings m_messageStrings;
 	DisplayNames m_displayNames;
