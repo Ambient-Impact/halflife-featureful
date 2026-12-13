@@ -471,7 +471,13 @@ static float ShadowExtrudeLength(bool clip, const Vector& n, float d, const Vect
 	float t = (d - DotProduct(n, p)) / denom;
 	if (t < 0.0f)
 		t = 0.0f;
-	t += 8.0f; // past the surface, so it ends up inside the volume
+	// Extrude slightly past the surface so it ends inside the volume.
+	//
+	// This was originally "t += 8.0f" in Overfloater's code but reduced to
+	// prevent the shadow being visible on the other side of thin brush entities
+	// like doors, which Overfloater's originally did not support casting shadows
+	// onto.
+	t += 2.0f;
 	return t < maxDist ? t : maxDist;
 }
 
