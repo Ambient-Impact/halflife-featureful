@@ -692,7 +692,7 @@ SVD_DrawTransparentTriangles
 
 ====================
 */
-void SVD_DrawTransparentTriangles ( void )
+void SVD_DrawNormalTriangles ( void )
 {
 	if(g_StudioRenderer.m_pCvarDrawStencilShadows->value < 1)
 		return;
@@ -772,7 +772,18 @@ void SVD_DrawTransparentTriangles ( void )
 
 	glPopAttrib();
 
+}
+
+void SVD_DrawTransparentTriangles(void) {
+
+	if(g_StudioRenderer.m_pCvarDrawStencilShadows->value < 1)
+		return;
+
+	if(IEngineStudio.IsHardware() != 1)
+		return;
+
 	SVD_PerformFBOBlit();
+
 }
 
 /*

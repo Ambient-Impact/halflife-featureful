@@ -176,6 +176,9 @@ void DLLEXPORT HUD_DrawNormalTriangles()
 #endif
 
 	gLightList.DrawNormal();
+
+	SVD_DrawNormalTriangles();
+
 }
 
 /*

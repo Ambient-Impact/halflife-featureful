@@ -18,6 +18,7 @@ extern void SVD_CreateStencilFBO();
 
 extern void SVD_CalcRefDef( ref_params_t* pparams );
 extern void SVD_DrawTransparentTriangles();
+extern void SVD_DrawNormalTriangles();
 extern void SVD_PerformFBOBlit();
 extern int R_DetermineSurfaceStructSize();
 #endif
