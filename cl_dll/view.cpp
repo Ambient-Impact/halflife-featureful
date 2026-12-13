@@ -244,37 +244,44 @@ void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
 	float cycle;
 	Vector vel;
 
-	if (pparams->onground < 1 ||
-		pparams->time == viewbob.lasttime[dir])
-	{
-		// just use old value
-		viewbob.bob[dir] = std::lerp(viewbob.bob[dir], 0, pparams->frametime * 20.0f);
+	if (pparams->onground < 1 || pparams->time == viewbob.lasttime[dir]) {
+
+		// Just use old value.
+		viewbob.bob[dir] = std::lerp(
+			viewbob.bob[dir], 0, pparams->frametime * 20.0f
+		);
+
 		return;
+
 	}
 
 	viewbob.lasttime[dir] = pparams->time;
 
-	//TODO: bobtime will eventually become a value so large that it will no longer behave properly.
-	//Consider resetting the variable if a level change is detected (pparams->time < lasttime might do the trick).
+	// @todo bobtime will eventually become a value so large that it will no
+	//  longer behave properly. Consider resetting the variable if a level change
+	//  is detected (pparams->time < lasttime might do the trick).
 	viewbob.bobtime[dir] += pparams->frametime * freqmod;
-	cycle = viewbob.bobtime[dir] - (int)(viewbob.bobtime[dir] / cl_bobcycle->value) * cl_bobcycle->value;
+	cycle = viewbob.bobtime[dir] - (int)(
+		viewbob.bobtime[dir] / cl_bobcycle->value
+	) * cl_bobcycle->value;
 	cycle /= cl_bobcycle->value;
 
-	if (cycle < cl_bobup->value)
-	{
+	if (cycle < cl_bobup->value) {
+
 		cycle = M_PI * cycle / cl_bobup->value;
-	}
-	else
-	{
+
+	} else {
+
 		cycle = M_PI + M_PI * (cycle - cl_bobup->value) / (1.0 - cl_bobup->value);
+
 	}
 
-	// bob is proportional to simulated velocity in the xy plane
-	// (don't count Z, or jumping messes it up)
+	// bob is proportional to simulated velocity in the XY plane; don't count Z
+	// because jumping messes it up.
 	VectorCopy(pparams->simvel, vel);
 	vel[2] = 0;
 
-    bob = sqrt(vel[0] * vel[0] + vel[1] * vel[1]) * cl_bob->value;
+  bob = sqrt(vel[0] * vel[0] + vel[1] * vel[1]) * cl_bob->value;
 	bob = bob * 0.3 + bob * 0.7 * sin(cycle);
 	bob = Q_min(bob, 4);
 	bob = Q_max(bob, -7);
@@ -282,7 +289,9 @@ void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
 	viewbob.bob[dir] = std::lerp(
 		viewbob.bob[dir], bob, pparams->frametime * 20.0f
 	);
+
 }
+
 /*
 ===============
 V_CalcRoll
