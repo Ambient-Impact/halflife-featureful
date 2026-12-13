@@ -549,18 +549,18 @@ void SVD_DrawBrushModel ( cl_entity_t *pentity )
 		vlocalview[2] = DotProduct(vtemp, vup);
 	}
 
-  const bool transformed = pentity->origin[0] || pentity->origin[1] || pentity->origin[2]
-      || pentity->angles[0] || pentity->angles[1] || pentity->angles[2];
+	const bool transformed = pentity->origin[0] || pentity->origin[1] || pentity->origin[2]
+			|| pentity->angles[0] || pentity->angles[1] || pentity->angles[2];
 
-  if (transformed)
-  {
-    glMatrixMode(GL_MODELVIEW);
-    glPushMatrix();
-    glTranslatef(pentity->origin[0], pentity->origin[1], pentity->origin[2]);
-    glRotatef(pentity->angles[1], 0, 0, 1);
-    glRotatef(pentity->angles[0], 0, 1, 0);
-    glRotatef(pentity->angles[2], 1, 0, 0);
-  }
+	if (transformed)
+	{
+		glMatrixMode(GL_MODELVIEW);
+		glPushMatrix();
+		glTranslatef(pentity->origin[0], pentity->origin[1], pentity->origin[2]);
+		glRotatef(pentity->angles[1], 0, 0, 1);
+		glRotatef(pentity->angles[0], 0, 1, 0);
+		glRotatef(pentity->angles[2], 1, 0, 0);
+	}
 
 	byte* pfirstsurfbyteptr = reinterpret_cast<byte*>(g_pWorld->surfaces);
 	for (int i = 0; i < pmodel->nummodelsurfaces; i++)
@@ -570,7 +570,7 @@ void SVD_DrawBrushModel ( cl_entity_t *pentity )
 
 		float fldot = DotProduct(vlocalview, pplane->normal) - pplane->dist;
 
-		if (((psurface->flags & SURF_PLANEBACK) && (fldot < -BACKFACE_EPSILON)) 
+		if (((psurface->flags & SURF_PLANEBACK) && (fldot < -BACKFACE_EPSILON))
 			|| (!(psurface->flags & SURF_PLANEBACK) && (fldot > BACKFACE_EPSILON)))
 		{
 			if (psurface->flags & SURF_DRAWSKY)
@@ -581,8 +581,8 @@ void SVD_DrawBrushModel ( cl_entity_t *pentity )
 
 			glpoly_t *p = psurface->polys;
 			float *v = p->verts[0];
-			
-			glBegin (GL_POLYGON);			
+
+			glBegin (GL_POLYGON);
 			for (int j = 0; j < p->numverts; j++, v+= VERTEXSIZE)
 			{
 				glTexCoord2f (v[3], v[4]);
@@ -592,11 +592,11 @@ void SVD_DrawBrushModel ( cl_entity_t *pentity )
 		}
 	}
 
-  if (transformed)
-  {
-    glMatrixMode(GL_MODELVIEW);
-    glPopMatrix();
-  }
+	if (transformed)
+	{
+		glMatrixMode(GL_MODELVIEW);
+		glPopMatrix();
+	}
 
 }
 
@@ -616,7 +616,7 @@ void SVD_RecursiveDrawWorld ( mnode_t *node )
 
 	if (node->visframe != g_visFrame)
 		return;
-	
+
 	if (node->contents < 0)
 		return;		// faces already marked by engine
 
@@ -640,8 +640,8 @@ void SVD_RecursiveDrawWorld ( mnode_t *node )
 
 			glpoly_t *p = surf->polys;
 			float *v = p->verts[0];
-			
-			glBegin (GL_POLYGON);			
+
+			glBegin (GL_POLYGON);
 			for (int j = 0; j < p->numverts; j++, v+= VERTEXSIZE)
 			{
 				glTexCoord2f (v[3], v[4]);
@@ -716,11 +716,11 @@ void SVD_DrawNormalTriangles ( void )
 	glColor4f(GL_ZERO, GL_ZERO, GL_ZERO, 0.5);
 
 	// Next three required to avoid z-fighting with gl_use_shaders 1.
-  glDepthFunc(GL_LEQUAL);
-  glEnable(GL_POLYGON_OFFSET_FILL);
-  // Minimum to fix z-fighting is "-1.0f, -2.0f" but we bump it up a bit more
-  // to hopefully avoid edge cases that can still occur with the above value.
-  glPolygonOffset(-2.0f, -4.0f);
+	glDepthFunc(GL_LEQUAL);
+	glEnable(GL_POLYGON_OFFSET_FILL);
+	// Minimum to fix z-fighting is "-1.0f, -2.0f" but we bump it up a bit more
+	// to hopefully avoid edge cases that can still occur with the above value.
+	glPolygonOffset(-2.0f, -4.0f);
 
 	glStencilFunc(GL_NOTEQUAL, 0, ~0);
 	glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
@@ -736,7 +736,7 @@ void SVD_DrawNormalTriangles ( void )
 
 	// draw world
 	SVD_RecursiveDrawWorld( g_pWorld->nodes );
-	
+
 #if 1
 	// Now draw brushmodels
 	R_SetFrustum(g_viewAngles, g_viewOrigin, gHUD.m_iFOV, 16384);
