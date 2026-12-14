@@ -7,6 +7,8 @@
 
 // view/refresh setup functions
 
+#include <cmath>
+
 #include "hud.h"
 #include "cl_util.h"
 #include "cvardef.h"
@@ -111,6 +113,8 @@ cvar_t	*cl_bob;
 cvar_t	*cl_bobup;
 cvar_t	*cl_waterdist;
 cvar_t	*cl_chasedist;
+
+cvar_t	*cl_view_bob_style;
 
 cvar_t	*cl_steady_uncrouch;
 
@@ -226,6 +230,59 @@ float V_CalcBob( struct ref_params_s *pparams )
 	return bob;
 }
 
+struct
+{
+	float bob[2];
+
+	double bobtime[2];
+	double lasttime[2];
+} viewbob;
+
+void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
+
+	float bob = 0.0f;
+	float cycle;
+	Vector vel;
+
+	if (pparams->onground < 1 ||
+		pparams->time == viewbob.lasttime[dir])
+	{
+		// just use old value
+		viewbob.bob[dir] = std::lerp(viewbob.bob[dir], 0, pparams->frametime * 20.0f);
+		return;
+	}
+
+	viewbob.lasttime[dir] = pparams->time;
+
+	//TODO: bobtime will eventually become a value so large that it will no longer behave properly.
+	//Consider resetting the variable if a level change is detected (pparams->time < lasttime might do the trick).
+	viewbob.bobtime[dir] += pparams->frametime * freqmod;
+	cycle = viewbob.bobtime[dir] - (int)(viewbob.bobtime[dir] / cl_bobcycle->value) * cl_bobcycle->value;
+	cycle /= cl_bobcycle->value;
+
+	if (cycle < cl_bobup->value)
+	{
+		cycle = M_PI * cycle / cl_bobup->value;
+	}
+	else
+	{
+		cycle = M_PI + M_PI * (cycle - cl_bobup->value) / (1.0 - cl_bobup->value);
+	}
+
+	// bob is proportional to simulated velocity in the xy plane
+	// (don't count Z, or jumping messes it up)
+	VectorCopy(pparams->simvel, vel);
+	vel[2] = 0;
+
+    bob = sqrt(vel[0] * vel[0] + vel[1] * vel[1]) * cl_bob->value;
+	bob = bob * 0.3 + bob * 0.7 * sin(cycle);
+	bob = Q_min(bob, 4);
+	bob = Q_max(bob, -7);
+
+	viewbob.bob[dir] = std::lerp(
+		viewbob.bob[dir], bob, pparams->frametime * 20.0f
+	);
+}
 /*
 ===============
 V_CalcRoll
@@ -528,7 +585,9 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 
 	// transform the view offset by the model's matrix to get the offset from
 	// model origin for the view
-	bob = V_CalcBob( pparams );
+	if (cl_view_bob_style->value == 0) {
+		bob = V_CalcBob(pparams);
+	}
 
 	const bool isIronSight = gHUD.InIronSight();
 	const bool viewBobEnabled = !isIronSight && gHUD.ViewBobEnabled();
@@ -547,7 +606,9 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 
 	// refresh position
 	VectorCopy( pparams->simorg, pparams->vieworg );
-	pparams->vieworg[2] += bob ;
+	if (cl_view_bob_style->value == 0) {
+		pparams->vieworg[2] += bob;
+	}
 	VectorAdd( pparams->vieworg, viewheight, pparams->vieworg );
 
 	if( pparams->health <= 0 )
@@ -696,16 +757,27 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	// Let the viewmodel shake at about 10% of the amplitude
 	gEngfuncs.V_ApplyShake( view->origin, view->angles, 0.9f );
 
-	for( i = 0; i < 3; i++ )
-	{
-		view->origin[i] += bob * 0.4f * pparams->forward[i];
-	}
-	view->origin[2] += bob;
+	if (cl_view_bob_style->value == 1) {
 
-	// throw in a little tilt.
-	view->angles[YAW] -= bob * 0.5f;
-	view->angles[ROLL] -= bob * 1.0f;
-	view->angles[PITCH] -= bob * 0.3f;
+		// Right.
+		V_CalcBobModern(pparams, 0, 0.75f);
+		// Up.
+		V_CalcBobModern(pparams, 1, 1.50f);
+
+	} else {
+
+		for( i = 0; i < 3; i++ )
+		{
+			view->origin[i] += bob * 0.4f * pparams->forward[i];
+		}
+		view->origin[2] += bob;
+
+		// throw in a little tilt.
+		view->angles[YAW] -= bob * 0.5f;
+		view->angles[ROLL] -= bob * 1.0f;
+		view->angles[PITCH] -= bob * 0.3f;
+
+	}
 
 	// pushing the view origin down off of the same X/Z plane as the ent's origin will give the
 	// gun a very nice 'shifting' effect when the player looks up/down. If there is a problem
@@ -879,12 +951,26 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 		}
 	}
 
-	if (viewBobEnabled)
-	{
+	if (viewBobEnabled) {
+
+		if (cl_view_bob_style->value == 1) {
+
+			for (i = 0; i < 3; i++) {
+				view->origin[i] += viewbob.bob[0] * 0.33 * pparams->right[i];
+				view->origin[i] += viewbob.bob[1] * 0.17 * pparams->up[i];
+			}
+
+		// 	VectorCopy(view->angles, view->curstate.angles);
+
+		// } else {
+
+		}
+
 		VectorCopy( view->origin, view->curstate.origin );
 		VectorCopy( view->origin, view->latched.prevorigin );
 		VectorCopy( view->angles, view->curstate.angles );
 		VectorCopy( view->angles, view->latched.prevangles );
+
 	}
 
 	lasttime = pparams->time;
@@ -1757,6 +1843,7 @@ void V_Init()
 	cl_waterdist = gEngfuncs.pfnRegisterVariable( "cl_waterdist","4", 0 );
 	cl_chasedist = gEngfuncs.pfnRegisterVariable( "cl_chasedist","112", 0 );
 	cl_steady_uncrouch = gEngfuncs.pfnRegisterVariable( "cl_steady_uncrouch","1", FCVAR_ARCHIVE );
+	cl_view_bob_style = gEngfuncs.pfnRegisterVariable("cl_view_bob_style", "1", FCVAR_ARCHIVE);
 }
 
 //#define TRACE_TEST	1
