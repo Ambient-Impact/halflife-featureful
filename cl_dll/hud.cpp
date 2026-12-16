@@ -146,7 +146,7 @@ ClientFeatures::ClientFeatures()
 	fullbright_textures = true;
 
 	view_bob_style.configurable = true;
-	view_bob_style.defaultValue = 1;
+	view_bob_style.defaultValue = 0;
 }
 
 static cvar_t* CVAR_CREATE_INTVALUE(const char* name, int value, int flags)
