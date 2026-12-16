@@ -114,8 +114,6 @@ cvar_t	*cl_bobup;
 cvar_t	*cl_waterdist;
 cvar_t	*cl_chasedist;
 
-cvar_t	*cl_view_bob_style;
-
 cvar_t	*cl_steady_uncrouch;
 
 // These cvars are not registered (so users can't cheat), so set the ->value field directly
@@ -592,9 +590,11 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	// view is the weapon model (only visible from inside body)
 	view = gEngfuncs.GetViewModel();
 
+	const int viewBobStyle = gHUD.ViewBobStyle();
+
 	// transform the view offset by the model's matrix to get the offset from
 	// model origin for the view
-	if (cl_view_bob_style->value == 0) {
+	if (viewBobStyle == 0) {
 		bob = V_CalcBob(pparams);
 	}
 
@@ -615,7 +615,7 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 
 	// refresh position
 	VectorCopy( pparams->simorg, pparams->vieworg );
-	if (cl_view_bob_style->value == 0) {
+	if (viewBobStyle == 0) {
 		pparams->vieworg[2] += bob;
 	}
 	VectorAdd( pparams->vieworg, viewheight, pparams->vieworg );
@@ -766,7 +766,7 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	// Let the viewmodel shake at about 10% of the amplitude
 	gEngfuncs.V_ApplyShake( view->origin, view->angles, 0.9f );
 
-	if (cl_view_bob_style->value == 1) {
+	if (viewBobStyle == 1) {
 
 		// Right.
 		V_CalcBobModern(pparams, 0, 0.75f);
@@ -962,7 +962,7 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 
 	if (viewBobEnabled) {
 
-		if (cl_view_bob_style->value == 1) {
+		if (viewBobStyle == 1) {
 
 			for (i = 0; i < 3; i++) {
 				view->origin[i] += viewbob.bob[0] * 0.33 * pparams->right[i];
@@ -1852,7 +1852,6 @@ void V_Init()
 	cl_waterdist = gEngfuncs.pfnRegisterVariable( "cl_waterdist","4", 0 );
 	cl_chasedist = gEngfuncs.pfnRegisterVariable( "cl_chasedist","112", 0 );
 	cl_steady_uncrouch = gEngfuncs.pfnRegisterVariable( "cl_steady_uncrouch","1", FCVAR_ARCHIVE );
-	cl_view_bob_style = gEngfuncs.pfnRegisterVariable("cl_view_bob_style", "1", FCVAR_ARCHIVE);
 }
 
 //#define TRACE_TEST	1
