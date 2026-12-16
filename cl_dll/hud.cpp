@@ -250,7 +250,7 @@ cvar_t *cl_lw = NULL;
 cvar_t *cl_righthand = NULL;
 cvar_t *r_decals = NULL;
 cvar_t *cl_viewbob = NULL;
-cvar_t *cl_view_bob_style = NULL;
+cvar_t *cl_viewbob_style = NULL;
 cvar_t *cl_viewmodel_lag = NULL;
 cvar_t *cl_rollspeed = NULL;
 cvar_t *cl_rollangle = NULL;
@@ -834,7 +834,7 @@ void CHud::Init()
 	m_pCvarCrosshair = gEngfuncs.pfnGetCvarPointer( "crosshair" );
 
 	CreateBooleanCvarConditionally(cl_viewbob, "cl_viewbob", clientFeatures.view_bob);
-	CreateIntegerCvarConditionally(cl_view_bob_style, "cl_view_bob_style", clientFeatures.view_bob_style);
+	CreateIntegerCvarConditionally(cl_viewbob_style, "cl_viewbob_style", clientFeatures.view_bob_style);
 	CreateBooleanCvarConditionally(cl_viewmodel_lag, "cl_viewmodel_lag", clientFeatures.viewmodel_lag);
 	CreateFloatCvarConditionally(cl_rollangle, "cl_rollangle", clientFeatures.rollangle);
 	cl_rollspeed = gEngfuncs.pfnRegisterVariable ( "cl_rollspeed", "200", FCVAR_CLIENTDLL|FCVAR_ARCHIVE );
@@ -1780,7 +1780,7 @@ bool CHud::ViewBobEnabled()
 
 int CHud::ViewBobStyle() {
 
-	const int value = cl_view_bob_style ? (int)cl_view_bob_style->value : clientFeatures.view_bob_style.defaultValue;
+	const int value = cl_viewbob_style ? (int)cl_viewbob_style->value : clientFeatures.view_bob_style.defaultValue;
 
 	return clamp(value, 0, 1);
 
