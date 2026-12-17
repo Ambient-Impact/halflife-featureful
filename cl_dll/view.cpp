@@ -969,10 +969,6 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 				view->origin[i] += viewbob.bob[1] * 0.17 * pparams->up[i];
 			}
 
-		// 	VectorCopy(view->angles, view->curstate.angles);
-
-		// } else {
-
 		}
 
 		VectorCopy( view->origin, view->curstate.origin );
