@@ -7,8 +7,6 @@
 
 // view/refresh setup functions
 
-#include <cmath>
-
 #include "hud.h"
 #include "cl_util.h"
 #include "cvardef.h"
@@ -26,6 +24,7 @@
 #include "shake.h"
 #include "hltv.h"
 #include "view.h"
+#include "lerp.h"
 
 bool g_Paused = false;
 
@@ -242,8 +241,8 @@ void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
 	if (pparams->onground < 1 || pparams->time == viewbob.lasttime[dir]) {
 
 		// Just use old value.
-		viewbob.bob[dir] = std::lerp(
-			viewbob.bob[dir], 0, pparams->frametime * 20.0f
+		viewbob.bob[dir] = lerp(
+			viewbob.bob[dir], 0.0f, pparams->frametime * 20.0f
 		);
 
 		return;
@@ -281,7 +280,7 @@ void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
 	bob = Q_min(bob, 4);
 	bob = Q_max(bob, -7);
 
-	viewbob.bob[dir] = std::lerp(
+	viewbob.bob[dir] = lerp(
 		viewbob.bob[dir], bob, pparams->frametime * 20.0f
 	);
 
