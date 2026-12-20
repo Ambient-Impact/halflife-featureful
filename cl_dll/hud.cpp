@@ -247,7 +247,6 @@ cvar_t *cl_lw = NULL;
 cvar_t *cl_righthand = NULL;
 cvar_t *r_decals = NULL;
 cvar_t *cl_viewbob = NULL;
-cvar_t *cl_viewbob_style = NULL;
 cvar_t *cl_viewmodel_lag = NULL;
 cvar_t *cl_rollspeed = NULL;
 cvar_t *cl_rollangle = NULL;
