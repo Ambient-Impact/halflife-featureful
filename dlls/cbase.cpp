@@ -2049,6 +2049,28 @@ const char* CBaseEntity::DisplayName()
 	return DefaultDisplayName();
 }
 
+void CBaseEntity::SetMySize(const Vector &vecMin, const Vector &vecMax)
+{
+	Vector vecMins = vecMin;
+	Vector vecMaxs = vecMax;
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate && entTemplate->IsSizeDefined())
+	{
+		vecMins = entTemplate->MinSize();
+		vecMaxs = entTemplate->MaxSize();
+	}
+
+	Vector customMinSize = CustomMinHullSize();
+	Vector customMaxSize = CustomMaxHullSize();
+
+	UTIL_SetSize(pev, customMinSize == g_vecZero ? vecMins : customMinSize, customMaxSize == g_vecZero ? vecMaxs : customMaxSize);
+}
+
+void CBaseEntity::SetMySize()
+{
+	SetMySize(DefaultMinHullSize(), DefaultMaxHullSize());
+}
+
 int CBaseEntity::IRelationship( CBaseEntity *pTarget )
 {
 	return R_NO;
@@ -2207,6 +2229,25 @@ FloatRange CBaseEntity::GetSkillValueRange(const SkillBasedValue &skillValue)
 float CBaseEntity::GetSkillValue(const SkillBasedValue &skillValue)
 {
 	return RandomizeSkillValue(GetSkillValueRange(skillValue));
+}
+
+float CBaseEntity::GetSkillValueSupply(const SkillBasedValue &skillValue)
+{
+	FloatRange range = GetSkillValueRange(skillValue);
+	if (range.min >= range.max)
+		return range.min;
+
+	float result;
+	if (std::round(range.min) == range.min && std::round(range.max) == range.max)
+	{
+		result = static_cast<float>(UTIL_SharedRandomLong(static_cast<unsigned int>(m_lootRandomSeed), static_cast<int>(range.min), static_cast<int>(range.max)));
+	}
+	else
+	{
+		result = UTIL_SharedRandomFloat(static_cast<unsigned int>(m_lootRandomSeed), range.min, range.max);
+	}
+	m_lootRandomSeed = UTIL_LastRandomSeed();
+	return result;
 }
 
 void CBaseEntity::ApplyDamageInfoPatch(DamageInfo& curDamageInfo, const DamageInfoPatch& damageInfo)

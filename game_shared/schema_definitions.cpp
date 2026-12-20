@@ -1467,6 +1467,55 @@ R"(
 				},
 				"additionalProperties": false
 			},
+			"supply": {
+				"oneOf": [
+					{
+						"$ref": "#/skill_value_positive"
+					},
+					{
+						"type": "object",
+						"properties": {
+							"health": {
+								"$ref": "#/skill_value_non_negative"
+							},
+							"allow_overheal": {
+								"type": "boolean"
+							},
+							"allow_medkit_charge": {
+								"type": "boolean"
+							},
+							"armor": {
+								"$ref": "#/skill_value_non_negative"
+							},
+							"allow_armor_overcharge": {
+								"type": "boolean"
+							},
+							"armor_requires_suit": {
+								"type": "boolean"
+							},
+							"suit_armor_update": {
+								"type": "boolean"
+							},
+							"ammo": {
+								"type": "object",
+								"additionalProperties": {
+									"$ref": "#/skill_value_non_negative"
+								}
+							},
+							"air_time": {
+								"$ref": "#/skill_value_non_negative"
+							}
+						},
+						"anyOf": [
+							{ "required": ["health"] },
+							{ "required": ["armor"] },
+							{ "required": ["ammo"] },
+							{ "required": ["air_time"] }
+						],
+						"additionalProperties": false
+					}
+				]
+			},
 			"passive_regeneration": {
 				"type": "object",
 				"properties": {

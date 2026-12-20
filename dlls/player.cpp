@@ -1634,7 +1634,6 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 WaterMove
 ============
 */
-#define AIRTIME	12		// lung full of air lasts this many seconds
 
 void CBasePlayer::WaterMove()
 {
@@ -1660,7 +1659,7 @@ void CBasePlayer::WaterMove()
 		// play 'up for air' sound
 		if( pev->air_finished < gpGlobals->time )
 			EmitSoundScript(Player::undrownSoundScript);
-		else if( pev->air_finished < gpGlobals->time + 9 )
+		else if( pev->air_finished < gpGlobals->time + (AIRTIME/4*3) )
 			EmitSoundScript(Player::emergeInhaleSoundScript);
 
 		pev->air_finished = gpGlobals->time + AIRTIME;
@@ -2043,7 +2042,17 @@ static const ObjectHintSpec* GetHintSpecForEntity(CBaseEntity* pEntity)
 				return spec;
 		}
 	}
-	return g_objectHintCatalog.GetSpecByEntityName(STRING(pEntity->pev->classname));
+	spec = g_objectHintCatalog.GetSpecByEntityName(STRING(pEntity->pev->classname));
+	if (spec)
+		return spec;
+
+	if (pEntity->MyAmmoPointer())
+		return g_objectHintCatalog.GetSpecForAmmoEntity();
+
+	if (pEntity->MyWeaponPointer())
+		return g_objectHintCatalog.GetSpecForWeaponEntity();
+
+	return nullptr;
 }
 
 std::pair<CBaseEntity*, const ObjectHintSpec*> CBasePlayer::GetInteractiveEntity(std::vector<std::pair<CBaseEntity*, const ObjectHintSpec*>>* hintedEntities)
@@ -4369,7 +4378,7 @@ void CBasePlayer::Spawn()
 	pev->health = pev->max_health = g_modFeatures.MaxPlayerHealth();
 	pev->flags &= FL_PROXY;	// keep proxy flag sey by engine
 	pev->flags |= FL_CLIENT;
-	pev->air_finished = gpGlobals->time + 12;
+	pev->air_finished = gpGlobals->time + AIRTIME;
 	pev->dmg = 2;				// initial water damage
 	pev->effects = 0;
 	pev->deadflag = DEAD_NO;
@@ -5618,6 +5627,106 @@ void CBasePlayer::SendAmmoUpdate()
 	}
 }
 
+bool CBasePlayer::GiveSupply(CBaseEntity* pSupplier, const SupplyInfo &supply)
+{
+	bool result = false;
+
+	if (supply.health.IsDefined())
+	{
+		const float health = pSupplier->GetSkillValueSupply(supply.health);
+		if (health >= 1.0f)
+		{
+			int flags = 0;
+			if (supply.allowMedkitCharge)
+			{
+				flags |= HEAL_CHARGE;
+			}
+			if (supply.allowOverheal)
+			{
+				flags |= HEAL_ALLOW_OVERFLOW;
+			}
+
+			if (TakeHealth(this, health, flags) > 0)
+				result = true;
+		}
+	}
+
+	if (supply.armor.IsDefined())
+	{
+		const float armor = pSupplier->GetSkillValueSupply(supply.armor);
+		if (armor >= 1.0f && (!supply.armorRequiresSuit || HasSuit()))
+		{
+			int flags = 0;
+			if (supply.allowArmorOvercharge)
+			{
+				flags |= GIVEARMOR_ALLOW_OVERFLOW;
+			}
+
+			if (TakeArmor(this, armor, flags) > 0)
+			{
+				if (supply.suitArmorUpdate)
+					SetSuitArmorUpdate();
+				result = true;
+			}
+		}
+	}
+
+	for (const auto& ammo : supply.ammo)
+	{
+		if (GiveAmmo(static_cast<int>(pSupplier->GetSkillValueSupply(ammo.amount)), ammo.name.c_str()) > 0)
+		{
+			result = true;
+		}
+	}
+
+	if (supply.airTime.IsDefined())
+	{
+		const float airTime = pSupplier->GetSkillValueSupply(supply.airTime);
+		const float nextAirFinished = gpGlobals->time + airTime;
+
+		if (nextAirFinished > pev->air_finished)
+		{
+			pev->air_finished = nextAirFinished;
+			result = true;
+		}
+	}
+
+	return result;
+}
+
+optional<bool> CBasePlayer::HandleCustomSupplyFrom(CBaseEntity* pSupplier)
+{
+	optional<bool> result;
+
+	const EntTemplate* entTemplate = pSupplier->GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+		if (supply.IsCustomSupply())
+		{
+			result = GiveSupply(pSupplier, supply);
+		}
+	}
+
+	return result;
+}
+
+void CBasePlayer::SetSuitArmorUpdate()
+{
+	char szcharge[64];
+	// Suit reports new power level
+	// For some reason this wasn't working in release build -- round it.
+	int pct = (int)( (float)( pev->armorvalue * 100.0f ) * ( 1.0f / 100 ) + 0.5f );
+	pct = ( pct / 5 );
+	if (pct > 0)
+		pct--;
+
+	sprintf( szcharge,"!HEV_%1dP", pct );
+
+	//EMIT_SOUND_SUIT( ENT( pev ), szcharge );
+	SetSuitUpdate( szcharge, SUIT_NEXT_IN_30SEC);
+}
+
 static void SendDataInChunksToClient(edict_t* client, const std::string& str, int messageId)
 {
 	char chunk[121];
@@ -6418,13 +6527,17 @@ void CBasePlayer::GatherAndSendObjectHints()
 		if (!g_PlayerFullyInitialized[ENTINDEX(edict())-1])
 			return;
 
+		const Vector vecMins = pEntity->pev->absmin - pEntity->pev->origin;
+		const Vector vecMaxs = pEntity->pev->absmax - pEntity->pev->origin;
+		const Vector vecSize = vecMaxs - vecMins;
+
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjectHint, nullptr, pev);
 			WRITE_BYTE(flags);
 			WRITE_SHORT(pEntity->entindex());
 			WRITE_COLOR(hintVisual->color);
 			WRITE_COORD(hintVisual->scale);
 			WRITE_VECTOR(CalcHintOrigin(pEntity, this, flags) + Vector(0,0,spec->verticalOffset));
-			WRITE_VECTOR(pEntity->pev->size);
+			WRITE_VECTOR(vecSize);
 			WRITE_STRING(hintVisual->sprite.c_str());
 		MESSAGE_END();
 	};

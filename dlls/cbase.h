@@ -675,6 +675,13 @@ public:
 	const char* DisplayName();
 	virtual bool MustDisplayHUDInfo() const { return false; }
 
+	virtual Vector DefaultMinHullSize() { return Vector{}; }
+	virtual Vector DefaultMaxHullSize() { return Vector{}; }
+	virtual Vector CustomMinHullSize() { return Vector{}; }
+	virtual Vector CustomMaxHullSize() { return Vector{}; }
+	void SetMySize(const Vector& vecMin, const Vector& vecMax);
+	void SetMySize();
+
 	virtual int DefaultSizeForGrapple() { return GRAPPLE_NOT_A_TARGET; }
 	virtual int SizeForGrapple() { return DefaultSizeForGrapple(); }
 	virtual bool IsDisplaceable() { return false; }
@@ -731,6 +738,7 @@ public:
 	float GetSkillValue(const char* name);
 	FloatRange GetSkillValueRange(const SkillBasedValue& skillValue);
 	float GetSkillValue(const SkillBasedValue& skillValue);
+	float GetSkillValueSupply(const SkillBasedValue& skillValue);
 	void ApplyDamageInfoPatch(DamageInfo& curDamageInfo, const DamageInfoPatch& damageInfo);
 	void ApplyRadiusDamageInfoPatch(RadiusDamageInfo& curRadiusDamageInfo, const RadiusDamageInfoPatch& radiusDamageInfo);
 	void ApplyPunchAngle(const Vector& punchAngle);

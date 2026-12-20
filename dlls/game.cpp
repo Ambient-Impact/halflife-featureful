@@ -762,6 +762,8 @@ cvar_t grenade_jump = { "grenade_jump","1", FCVAR_SERVER };
 cvar_t findnearestnodefix = { "findnearestnodefix", "1", FCVAR_SERVER };
 cvar_t nodegraph_distinfo_sort_fix = {"nodegraph_distinfo_sort_fix", "1", FCVAR_SERVER};
 cvar_t nodegraph_linknodes_retry = {"nodegraph_linknodes_retry", "0", FCVAR_SERVER};
+cvar_t nodegraph_testhull_drop_delay = {"nodegraph_testhull_drop_delay", "1.0", FCVAR_SERVER};
+cvar_t nodegraph_build_delay = {"nodegraph_build_delay", "1.0", FCVAR_SERVER};
 
 cvar_t keepinventory	= { "mp_keepinventory","0", FCVAR_SERVER }; // keep inventory across level transitions in multiplayer coop
 
@@ -1502,6 +1504,8 @@ void ProvideSkillFallbacks()
 	g_SkillData.ProvideFallback("dead_takedamage_factor", 0.1f);
 
 	g_SkillData.ProvideFallback("gib_life", 25.0f);
+
+	g_SkillData.ProvideFallback("airtank_refill_delay", 30.0f);
 }
 
 void ParseSkillCfg(const char* fileName)
@@ -1746,6 +1750,8 @@ void GameDLLInit()
 	CVAR_REGISTER( &findnearestnodefix );
 	CVAR_REGISTER( &nodegraph_distinfo_sort_fix );
 	CVAR_REGISTER( &nodegraph_linknodes_retry );
+	CVAR_REGISTER( &nodegraph_testhull_drop_delay );
+	CVAR_REGISTER( &nodegraph_build_delay );
 
 	CVAR_REGISTER_BOOLEAN(&corpse_player_collision_fix, g_modFeatures.corpse_player_collision_fix);
 	CVAR_REGISTER_BOOLEAN(&doors_open_in_move_direction, g_modFeatures.doors_open_in_move_direction);

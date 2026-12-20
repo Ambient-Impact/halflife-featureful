@@ -352,6 +352,8 @@ The object with properties `min` and `max` each is 3-element array defining the 
 }
 ```
 
+This affects monsters, pickable items (ammo, healthkits, batteries, etc.), [ammo_spore]({{< ref ammo_spore >}}), [item_airtank]({{< ref item_airtank >}}), [item_nuclearbomb]({{< ref item_nuclearbomb >}}), xen plants.
+
 Instead of the object you can also set one of the named presets:
 
 * `"snark"` - same size as snarks: `[-4, -4, 0]` - `[4, 4, 8]`.
@@ -359,6 +361,9 @@ Instead of the object you can also set one of the named presets:
 * `"small"` - same size as houndeyes: `[-16, -16, 0]` - `[16, 16, 36]`. The resulting size (but not mins and maxs) also equals to the size of the crouching player.
 * `"human"` - same size as humanoid characters: `[-16, -16, 0]` - `[16, 16, 72]`.
 * `"large"` - same size as bullsquids and alien grunts: `[-32, -32, 0]` - `[32, 32, 64]`.
+* `"item"` - default size for pickable items: `[-16, -16, 0]` - `[16, 16, 16]`.
+* `"small_item"` - `[-12, -12, 0]` - `[12, 12, 12]`.
+* `"sodacan"` - size of the soda can: `[-8, -8, 0]` - `[8, 8, 8]`.
 
 ```json
 {
@@ -1573,6 +1578,101 @@ The minimum interval between repeating the same sentence. This is used to preven
 * [ammo entities]({{< ref ammo-entities >}}) - 300 (5 minutes)
 * [item_antidote]({{< ref item_antidote >}}), [item_pickup]({{< ref item_pickup >}}) and [item_security]({{< ref item_security >}}) - 60 (1 minute).
 * `weapon_` entities - 1800 (30 minutes).
+
+### supply
+
+Amount of supplies given by a pickable item. This can be defined in two forms:
+
+* As a [skill based value](#skill-based-value) - the value will replace the default supply amount of the item. For example:
+    - Setting it for `item_healthkit` changes how much health points the single healthkit provides.
+    - Setting it for `item_battery` changes how much armor points the single battery provides.
+    - Setting it for any [pickable ammo entity]({{< ref "ammo-entities" >}}) changes how much ammo points the item provides. This overrides the values from **features/ammo_amounts.cfg**.
+    - Setting it for any weapon entity changes the amount of initial ammo provided with the weapon. This overrides the values from **features/ammo_amounts.cfg**.
+* As an object that describes all the resources given by this item. This allows to create items that provide both health and armor points at the same time, or sets of different ammo.
+    - Setting an object completely overrides what the item provides. So it's possible to make a `item_battery` that provides ammo, but doesn't provide armor.
+
+```json
+{
+    "ammo_buckshot": {
+        "supply": [8, 12]
+    },
+    "weapon_handgreande": {
+        "supply": 1
+    },
+    "light_armor": {
+        "supply": {
+            "armor": 40,
+            "suit_armor_update": false
+        }
+    },
+    "minihealthkit": {
+        "supply": {
+            "health": 5,
+            "allow_overheal": true
+        }
+    },
+    "minibattery": {
+        "supply": {
+            "armor": 4,
+            "allow_armor_overcharge": true
+        }
+    },
+    "ammobox": {
+        "supply": {
+            "ammo": {
+                "buckshot": [4, 8],
+                "9mm": [17, 25],
+                "357": 6,
+                "bolts": 4,
+                "Hand Grenade": 1
+            }
+        }
+    },
+    "energypack": {
+        "supply": {
+            "health": 20,
+            "armor": 20,
+            "ammo": {
+                "uranium": 20
+            }
+        }
+    }
+}
+```
+
+Properties (for an object form):
+
+* `"health"` - [skill based value](#skill-based-value), an amount of health the item provides.
+* `"allow_overheal"` - a boolean. Whether the health points will be added to the player even if their health is already at maximum. This is `false` by default.
+* `"allow_medkit_charge"` - a boolean. Whether the excessive health points will be converted to the ammo pool of [weapon_medkit]({{< ref weapon_medkit >}}). This is `true` by default.
+* `"armor"` - [skill based value](#skill-based-value), an amount of armor the item provides.
+* `"allow_armor_overcharge"` - a boolean. Whether the armor points will be added to the player even if their armor is already at maximum. This is `false` by default.
+* `"armor_requires_suit"` - a boolean. Whether taking an armor from this item requires player having a [suit]({{< ref item_suit >}}). This is `true` by default.
+* `"suit_armor_update"` - a boolean. Whether taking an armor from this item will schedule the suit armor update sentence (like "power level is 10 percent").
+* `"ammo"` - an object, the mapping between the [ammo name]({{< ref "ammo-types" >}}) and the [skill based value](#skill-based-value) which presents the amount of this ammo type to give.
+* `"air_time"` - [skill based value](#skill-based-value), seconds of air to refill in player's lungs. Note: this allows to add more air than the player's lungs hold (12 seconds).
+
+{{% hint info %}}
+At least one of the following properties must be provided when `"supply"` is defined in the object form:
+* `"health"`
+* `"armor"`
+* `"ammo"`
+* `"air_time"`
+{{% /hint %}}
+
+The list of entities that support the `"supply"` property:
+
+* [item_healthkit]({{< ref item_healthkit >}})
+* [item_battery]({{< ref item_battery >}})
+* [item_helmet]({{< ref item_helmet >}})
+* [item_armorvest]({{< ref item_armorvest >}})
+* [item_shard]({{< ref item_shard >}})
+* [item_supply]({{< ref item_supply >}})
+* [item_vial]({{< ref item_vial >}})
+* [item_airtank]({{< ref item_airtank >}})
+* Any [pickable ammo entity]({{< ref "ammo-entities" >}})
+* [ammo_spore]({{< ref ammo_spore >}})
+* Any weapons that come with ammo. Note: currently weapons don't support the object form, but the `"supply"` can be used to change the initial ammo amount per entity template.
 
 ### projectile
 

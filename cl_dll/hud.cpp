@@ -833,8 +833,7 @@ void CHud::Init()
 	r_decals = gEngfuncs.pfnGetCvarPointer( "r_decals" );
 	m_pCvarCrosshair = gEngfuncs.pfnGetCvarPointer( "crosshair" );
 
-	CreateBooleanCvarConditionally(cl_viewbob, "cl_viewbob", clientFeatures.view_bob);
-	CreateIntegerCvarConditionally(cl_viewbob_style, "cl_viewbob_style", clientFeatures.view_bob_style);
+	CreateIntegerCvarConditionally(cl_viewbob, "cl_viewbob", clientFeatures.view_bob);
 	CreateBooleanCvarConditionally(cl_viewmodel_lag, "cl_viewmodel_lag", clientFeatures.viewmodel_lag);
 	CreateFloatCvarConditionally(cl_rollangle, "cl_rollangle", clientFeatures.rollangle);
 	cl_rollspeed = gEngfuncs.pfnRegisterVariable ( "cl_rollspeed", "200", FCVAR_CLIENTDLL|FCVAR_ARCHIVE );
@@ -1040,6 +1039,29 @@ bool UpdateIntegerValue(ConfigurableIntegerValue& value, const char* key, const 
 	return false;
 }
 
+bool UpdateIntegerOrBooleanValue(ConfigurableIntegerValue& value, const char* key, const char* valueStr)
+{
+	if (strcmp("default", key) == 0)
+	{
+		return ParseInteger(valueStr, value.defaultValue);
+	}
+	else if (strcmp("enabled_by_default", key) == 0)
+	{
+		bool b;
+		bool result = ParseBoolean(valueStr, b);
+		if (result)
+		{
+			value.defaultValue = b ? 1 : 0;
+		}
+		return result;
+	}
+	else if (strcmp("configurable", key) == 0)
+	{
+		return ParseBoolean(valueStr, value.configurable);
+	}
+	return false;
+}
+
 bool UpdateFloatValue(ConfigurableFloatValue& value, const char* key, const char* valueStr)
 {
 	if (strcmp("default", key) == 0)
@@ -1108,7 +1130,6 @@ void CHud::ParseClientFeatures()
 		{ "hud_armor_near_health.", clientFeatures.hud_armor_near_health},
 		{ "hud_tools_below_cross.", clientFeatures.hud_tools_below_cross},
 		{ "flashlight.custom.", clientFeatures.flashlight.custom},
-		{ "view_bob.", clientFeatures.view_bob},
 		{ "viewmodel_lag.", clientFeatures.viewmodel_lag},
 		{ "weapon_wallpuff.", clientFeatures.weapon_wallpuff},
 		{ "weapon_sparks.", clientFeatures.weapon_sparks},
@@ -1118,6 +1139,9 @@ void CHud::ParseClientFeatures()
 		{ "movemode.", clientFeatures.movemode},
 		{ "crosshair_colorable.", clientFeatures.crosshair_colorable},
 		{ "bloodstream.", clientFeatures.bloodstream},
+	};
+	KeyValueDefinition<ConfigurableIntegerValue> configurableIntegersOrBooleans[] = {
+		{ "view_bob.", clientFeatures.view_bob },
 	};
 	KeyValueDefinition<ConfigurableBoundedValue> configurableBounds[] = {
 		{ "hud_min_alpha.", clientFeatures.hud_min_alpha },
@@ -1214,6 +1238,15 @@ void CHud::ParseClientFeatures()
 				if ((subKey = strStartsWith(keyName, configurableBooleans[i].name)))
 				{
 					UpdateBooleanValue(configurableBooleans[i].value, subKey, valueBuf);
+					shouldContinue = false;
+					break;
+				}
+			}
+			for (i = 0; shouldContinue && i<ARRAYSIZE(configurableIntegersOrBooleans); ++i)
+			{
+				if ((subKey = strStartsWith(keyName, configurableIntegersOrBooleans[i].name)))
+				{
+					UpdateIntegerOrBooleanValue(configurableIntegersOrBooleans[i].value, subKey, valueBuf);
 					shouldContinue = false;
 					break;
 				}
@@ -1775,7 +1808,15 @@ bool CHud::ClientFeatureEnabled(cvar_t* cVariable, bool defaultValue)
 
 bool CHud::ViewBobEnabled()
 {
-	return ClientFeatureEnabled(cl_viewbob, clientFeatures.view_bob.enabled_by_default);
+	return ClientFeatureEnabled(cl_viewbob, clientFeatures.view_bob.defaultValue != 0);
+}
+
+int CHud::ViewBobStyle() {
+
+	const int value = cl_viewbob ? (int)cl_viewbob->value : clientFeatures.view_bob.defaultValue;
+	if (value == 2)
+		return 1;
+	return 0;
 }
 
 int CHud::ViewBobStyle() {

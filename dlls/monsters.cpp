@@ -406,6 +406,9 @@ void CBaseMonster::BarnacleVictimReleased()
 
 	pev->velocity = g_vecZero;
 	pev->movetype = MOVETYPE_STEP;
+
+	ClearBits(pev->flags, FL_ONGROUND);
+	pev->velocity.z -= 1.0f;
 }
 
 //=========================================================
@@ -4362,23 +4365,7 @@ void CBaseMonster::DropAsAmmoEnt(int amount)
 	m_clearOwnerTime = gpGlobals->time + 1.0f;
 }
 
-void CBaseMonster::SetMySize(const Vector &vecMin, const Vector &vecMax)
-{
-	Vector vecMins = vecMin;
-	Vector vecMaxs = vecMax;
-	const EntTemplate* entTemplate = GetMyEntTemplate();
-	if (entTemplate && entTemplate->IsSizeDefined())
-	{
-		vecMins = entTemplate->MinSize();
-		vecMaxs = entTemplate->MaxSize();
-	}
-	UTIL_SetSize(pev, m_minHullSize == g_vecZero ? vecMins : m_minHullSize, m_maxHullSize == g_vecZero ? vecMaxs : m_maxHullSize);
-}
 
-void CBaseMonster::SetMySize()
-{
-	SetMySize(DefaultMinHullSize(), DefaultMaxHullSize());
-}
 
 static void SetCapFromTriBool(int& ret, tribool b, int cap)
 {
@@ -5182,16 +5169,6 @@ void CBaseMonster::FixChildClassify(CBaseMonster *pChild)
 	{
 		pChild->m_iClass = Classify();
 	}
-}
-
-Vector CBaseMonster::DefaultMinHullSize()
-{
-	return g_vecZero;
-}
-
-Vector CBaseMonster::DefaultMaxHullSize()
-{
-	return g_vecZero;
 }
 
 int CBaseMonster::SizeForGrapple()
