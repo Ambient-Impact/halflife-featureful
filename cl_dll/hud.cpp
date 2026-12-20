@@ -144,9 +144,6 @@ ClientFeatures::ClientFeatures()
 	water_hit_puff = "sprites/mommaspout.spr";
 
 	fullbright_textures = true;
-
-	view_bob_style.configurable = true;
-	view_bob_style.defaultValue = 0;
 }
 
 static cvar_t* CVAR_CREATE_INTVALUE(const char* name, int value, int flags)
@@ -1157,7 +1154,6 @@ void CHud::ParseClientFeatures()
 		{ "nvgstyle.", clientFeatures.nvgstyle },
 		{ "bloodsplatter_style.", clientFeatures.bloodsplatter_style },
 		{ "bloodstream_threshold.", clientFeatures.bloodstream_threshold },
-		{ "view_bob_style.", clientFeatures.view_bob_style},
 		{ "wallimpact_style.", clientFeatures.wallimpact_style },
 	};
 	KeyValueDefinition<bool> booleans[] = {
@@ -1817,14 +1813,6 @@ int CHud::ViewBobStyle() {
 	if (value == 2)
 		return 1;
 	return 0;
-}
-
-int CHud::ViewBobStyle() {
-
-	const int value = cl_viewbob_style ? (int)cl_viewbob_style->value : clientFeatures.view_bob_style.defaultValue;
-
-	return clamp(value, 0, 1);
-
 }
 
 bool CHud::ViewModelLagEnabled()
