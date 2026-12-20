@@ -2106,6 +2106,15 @@
 	]
 ]
 
+@PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_elight : "Entity light"
+[
+  renderamt(integer) : "Radius" : 15
+  rendercolor(color255) : "Light Color (R G B)" : "255 255 255"
+  spawnflags(flags) =
+  [
+    1 : "Start On" : 0
+  ]
+]
 @PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_explosion : "Explosion"
 [
 	target(string) : "Initial position (blank = here) [LP]"

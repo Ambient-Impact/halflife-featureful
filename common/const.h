@@ -124,6 +124,7 @@
 #define EF_SNIPERLASER			512	// sniper laser effect
 #define EF_NOREFLECTION			1024
 #define EF_MODEL_BRIGHT			2048
+#define EF_ENVELIGHT        4096 // env_elight entity
 
 // entity flags
 #define EFLAG_SLERP			1	// do studio interpolation of this entity

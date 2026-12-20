@@ -104,6 +104,7 @@ set (CLDLL_SOURCES
 	death.cpp
 	demo.cpp
 	displaynames.cpp
+	elights.cpp
 	entity.cpp
 	environment.cpp
 	ev_common.cpp

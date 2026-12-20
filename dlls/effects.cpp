@@ -4779,6 +4779,63 @@ bool CEnvDLight::EntityPositionIsKnownOnClient(CBaseEntity *pEntity)
 	return pEntity->pev->modelindex && !FBitSet(pEntity->pev->effects, EF_NODRAW);
 }
 
+//=========================================================`
+// env_elight
+//=========================================================
+#define SF_ELIGHT_STARTON 1
+class CEnvELight : public CPointEntity
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	static const NamedVisual nullVisual;
+};
+
+const NamedVisual CEnvELight::nullVisual = BuildVisual("Null.Sprite")
+	.Model("sprites/iunknown.spr")
+	.RenderMode(kRenderTransTexture)
+	.Alpha(0);
+
+LINK_ENTITY_TO_CLASS( env_elight, CEnvELight );
+
+void CEnvELight:: Spawn( void )
+{
+	Precache();
+	pev->solid = SOLID_NOT;
+
+	ApplyVisualWithOwn(GetVisual(nullVisual));
+
+	if(!FStringNull(pev->targetname) && !(pev->spawnflags & SF_ELIGHT_STARTON))
+		pev->effects = EF_NODRAW;
+	else
+		pev->effects = EF_ENVELIGHT;
+}
+
+void CEnvELight:: Precache( void )
+{
+	PrecacheEntityResourcesWithOwnVisual(nullVisual);
+}
+
+void CEnvELight::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	switch( useType )
+	{
+	case USE_ON:
+		pev->effects = EF_ENVELIGHT;
+		break;
+	case USE_OFF:
+		pev->effects = EF_NODRAW;
+		break;
+	default:
+		if(pev->effects & EF_NODRAW)
+			pev->effects = EF_ENVELIGHT;
+		else
+			pev->effects = EF_NODRAW;
+		break;
+	}
+}
+
 #define SF_ENVSTREAK_REMOVE_ON_FIRE 1
 #define SF_ENVSTREAK_DIRECTIONAL 2
 

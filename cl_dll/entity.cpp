@@ -17,6 +17,7 @@
 #include "pmtrace.h"	
 #include "pm_shared.h"
 #include "cl_fx.h"
+#include "elights.h"
 
 #include "particleman.h"
 
@@ -668,6 +669,7 @@ void DLLEXPORT HUD_CreateEntities()
 
 	gHUD.objectHintManager.Update();
 	gHUD.keyedDlightManager.Update();
+	gELightManager.Think();
 
 	GetClientVoiceMgr()->CreateEntities();
 }
