@@ -212,6 +212,8 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	//DEFINE_ARRAY( CBasePlayer, m_rgAmmoLast, FIELD_INTEGER, MAX_AMMO_SLOTS ), // Don't need to restore
 	//DEFINE_FIELD( CBasePlayer, m_fOnTarget, FIELD_BOOLEAN ), // Don't need to restore
 	//DEFINE_FIELD( CBasePlayer, m_nCustomSprayFrames, FIELD_INTEGER ), // Don't need to restore
+	// Used for weapon holster animations.
+	DEFINE_FIELD(CBasePlayer, m_pNextItem, FIELD_CLASSPTR),
 };	
 
 int giPrecacheGrunt = 0;
@@ -4618,20 +4620,59 @@ void CBasePlayer::SelectItem( const char *pstr )
 
 	ResetAutoaim();
 
-	// FIX, this needs to queue them up and delay
-	if( m_pActiveItem )
-		m_pActiveItem->Holster();
+	if (g_modFeatures.weapon_holster_animations) {
 
-	m_pLastItem = m_pActiveItem;
-	m_pActiveItem = pItem;
+		if (m_pActiveItem) {
 
-	if( m_pActiveItem )
-	{
-		m_pActiveItem->m_ForceSendAnimations = true;
-		m_pActiveItem->Deploy();
-		m_pActiveItem->m_ForceSendAnimations = false;
-		m_pActiveItem->UpdateItemInfo();
+			m_pActiveItem->m_ForceSendAnimations = true;
+			m_pActiveItem->Holster();
+			m_pActiveItem->m_ForceSendAnimations = false;
+
+		}
+
+		if (pItem == m_pLastItem) {
+			m_pLastItem = m_pActiveItem;
+			m_pActiveItem = pItem;
+
+			if (m_pActiveItem) {
+
+				m_pActiveItem->m_ForceSendAnimations = true;
+				m_pActiveItem->Deploy();
+				m_pActiveItem->m_ForceSendAnimations = false;
+				m_pActiveItem->UpdateItemInfo();
+
+			}
+
+			m_pNextItem = nullptr;
+
+			return;
+
+		}
+
+		m_pLastItem = m_pActiveItem;
+		m_pNextItem = pItem;
+		m_pActiveItem = nullptr;
+
+	} else {
+
+		if (m_pActiveItem) {
+			m_pActiveItem->Holster();
+		}
+
+		m_pLastItem = m_pActiveItem;
+		m_pActiveItem = pItem;
+
+		if(m_pActiveItem) {
+
+			m_pActiveItem->m_ForceSendAnimations = true;
+			m_pActiveItem->Deploy();
+			m_pActiveItem->m_ForceSendAnimations = false;
+			m_pActiveItem->UpdateItemInfo();
+
+		}
+
 	}
+
 }
 
 void CBasePlayer::SelectLastItem()
@@ -5539,6 +5580,23 @@ void CBasePlayer::ItemPreFrame()
 #endif
 	{
 		return;
+	}
+
+	if (g_modFeatures.weapon_holster_animations && m_pNextItem) {
+
+		m_pActiveItem = m_pNextItem;
+
+		if (m_pActiveItem) {
+
+			m_pActiveItem->m_ForceSendAnimations = true;
+			m_pActiveItem->Deploy();
+			m_pActiveItem->m_ForceSendAnimations = false;
+			m_pActiveItem->UpdateItemInfo();
+
+		}
+
+		m_pNextItem = nullptr;
+
 	}
 
 	if( !m_pActiveItem )

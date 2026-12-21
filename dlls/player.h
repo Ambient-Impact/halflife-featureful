@@ -236,6 +236,8 @@ public:
 	CBasePlayerWeapon *m_pActiveItem;
 	CBasePlayerWeapon *m_pClientActiveItem;  // client version of the active item
 	CBasePlayerWeapon *m_pLastItem;
+	// Used for holstering animations.
+	CBasePlayerWeapon* m_pNextItem;
 
 	std::uint64_t m_WeaponBits;
 
