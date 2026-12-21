@@ -72,6 +72,7 @@ struct ModFeatures
 	bool tripmines_solid;
 	bool satchels_pickable;
 	bool weapon_p_models;
+	bool weapon_holster_animations;
 
 	int player_maxhealth;
 	int player_maxarmor;

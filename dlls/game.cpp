@@ -81,6 +81,7 @@ ModFeatures::ModFeatures()
 	tripmines_solid = FEATURE_OPFOR_SPECIFIC ? false : true;
 	satchels_pickable = true;
 	weapon_p_models = true;
+	weapon_holster_animations = false;
 
 	alien_teleport_sound = false;
 
@@ -136,6 +137,7 @@ bool ModFeatures::SetValue(const char *key, const char *value)
 		KEY_VALUE_DEF(tripmines_solid),
 		KEY_VALUE_DEF(satchels_pickable),
 		KEY_VALUE_DEF(weapon_p_models),
+		KEY_VALUE_DEF(weapon_holster_animations),
 		KEY_VALUE_DEF(alien_teleport_sound),
 		KEY_VALUE_DEF(monsters_stop_attacking_dying_monsters),
 		KEY_VALUE_DEF(monsters_delegate_squad_leadership),
