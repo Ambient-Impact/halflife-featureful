@@ -4779,6 +4779,64 @@ bool CEnvDLight::EntityPositionIsKnownOnClient(CBaseEntity *pEntity)
 	return pEntity->pev->modelindex && !FBitSet(pEntity->pev->effects, EF_NODRAW);
 }
 
+//=========================================================`
+// env_elight
+//=========================================================
+#define SF_ELIGHT_STARTON 1
+class CEnvELight : public CPointEntity
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+};
+
+LINK_ENTITY_TO_CLASS( env_elight, CEnvELight );
+
+void CEnvELight:: Spawn( void )
+{
+	Precache();
+	pev->solid = SOLID_NOT;
+
+	// We're using this default Half-Life sprite for the moment since it's pure
+	// black and setting to additive makes it completely invisible. Note that the
+	// elight uses the render amount as the light intensity so setting it to zero
+	// on this entity would actually result in no light.
+	//
+	// @todo Use sprites/iunknown.spr like CMonsterMakerHull::SelfCreate() does.
+	SET_MODEL(ENT(pev), "sprites/glow05.spr");
+	pev->rendermode = kRenderTransAdd;
+
+	if(!FStringNull(pev->targetname) && !(pev->spawnflags & SF_ELIGHT_STARTON))
+		pev->effects = EF_NODRAW;
+	else
+		pev->effects = EF_ENVELIGHT;
+}
+
+void CEnvELight:: Precache( void )
+{
+	PRECACHE_MODEL("sprites/glow05.spr");
+}
+
+void CEnvELight::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	switch( useType )
+	{
+	case USE_ON:
+		pev->effects = EF_ENVELIGHT;
+		break;
+	case USE_OFF:
+		pev->effects = EF_NODRAW;
+		break;
+	default:
+		if(pev->effects & EF_NODRAW)
+			pev->effects = EF_ENVELIGHT;
+		else
+			pev->effects = EF_NODRAW;
+		break;
+	}
+}
+
 #define SF_ENVSTREAK_REMOVE_ON_FIRE 1
 #define SF_ENVSTREAK_DIRECTIONAL 2
 

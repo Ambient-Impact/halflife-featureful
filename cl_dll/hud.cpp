@@ -34,6 +34,7 @@
 #include "error_collector.h"
 #include "tex_materials.h"
 #include "hl_palette.h"
+#include "elights.h"
 
 #include "lightlist.h"
 #include "svd_render.h"
@@ -939,6 +940,8 @@ void CHud::Init()
 	m_CombatText.Init();
 	m_HudHint.Init();
 
+	gELightManager.Init();
+
 	hudRenderer.Init();
 
 	gEngfuncs.pfnAddCommand("dump_ammo_types_client", ReportRegisteredAmmoTypes);
@@ -1587,6 +1590,8 @@ void CHud::VidInit()
 	m_MessageBox.VidInit();
 	m_CombatText.VidInit();
 	m_HudHint.VidInit();
+
+	gELightManager.VidInit();
 
 	hudRenderer.VidInit();
 	memset(&fog, 0, sizeof(fog));
