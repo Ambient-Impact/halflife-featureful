@@ -10,9 +10,9 @@
 
 #include "dlight.h"
 
-// GoldSrc supports a max of 128 elights, however 32 should suffice for a
+// GoldSrc supports a max of 128 elights, however this should suffice for a
 // client.
-#define MAX_ELIGHTS	32
+#define MAX_ELIGHTS	64
 
 //==========================
 // CELightManager
