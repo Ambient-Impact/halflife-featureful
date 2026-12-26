@@ -117,6 +117,7 @@ Changes to the server cvars values are not saved between game launches, unlike f
     - 1 - items dropped from [func_breakable]({{< ref func_breakable >}}) boxes placed in a tight space don't fall through. Items still fall through if box is in the air.
     - 2 - same effect as 1 plus items placed in a tight space don't fall through at the level start. But prespawned items start to fall through clip brushes.
     - 3 - same effect as 1 plus fix for boxes in the air. Items placed in a tight space don't fall through, but they fall through clip brushes no matter whether they're prespawned or come from func_breakable.
+    - 4 - items apply the fix only if they're found to be stuck on spawn. This is the probably the best option.
 
 ### NPC
 

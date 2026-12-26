@@ -56,6 +56,12 @@ public:
 	Schedule_t *GetSchedule() override;
 	Schedule_t *GetScheduleOfType( int Type ) override;
 
+	void OnDying(bool gibbed, CBaseEntity* pKiller)
+	{
+		CFlyingMonster::OnDying(gibbed, pKiller);
+		ClearBits(pev->flags, FL_FLY);
+	}
+
 	void	StartTask( Task_t *pTask ) override;
 	void	RunTask( Task_t *pTask ) override;
 
@@ -357,6 +363,7 @@ void CFlybee::Spawn()
 	pev->view_ofs		= Vector ( 0, 0, 16 );
 	SetMyFieldOfView(VIEW_FIELD_WIDE);
 	m_MonsterState		= MONSTERSTATE_NONE;
+	SetBits(pev->flags, FL_FLY);
 	SetFlyingSpeed( FLYBEE_SPEED );
 	SetFlyingMomentum( 2.5f );
 
@@ -1036,7 +1043,7 @@ void CFlybee::MonsterThink()
 {
 	CFlyingMonster::MonsterThink();
 
-	if ( pev->deadflag == DEAD_NO && m_MonsterState != MONSTERSTATE_SCRIPT )
+	if ( pev->deadflag == DEAD_NO && m_IdealMonsterState != MONSTERSTATE_SCRIPT && m_IdealMonsterState != MONSTERSTATE_PRONE )
 	{
 		Swim();
 	}

@@ -937,8 +937,6 @@ void CHGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 				break;
 			}
 
-			// CGrenade::ShootTimed( pev, pev->origin + gpGlobals->v_forward * 34 + Vector( 0, 0, 32 ), m_vecTossVelocity, 3.5 );
-			//LRC - a bit of a hack. Ideally the grunts would work out in advance whether it's ok to throw.
 			if (m_pCine)
 			{
 				Vector vecToss = g_vecZero;
@@ -1205,9 +1203,9 @@ void CHGrunt::Precache()
 
 void CHGrunt::CheckModelSequences()
 {
+	m_hasSpecialAttack1 = LookupActivity(ACT_SPECIAL_ATTACK1) != ACTIVITY_NOT_AVAILABLE;
 	m_hasKickGrenadeSequence = LookupSequence("kick_grenade") != -1;
 	m_hasThrowBackSequence = LookupSequence("throwback_grenade") != -1;
-	m_hasSpecialAttack1 = LookupActivity(ACT_SPECIAL_ATTACK1) != ACTIVITY_NOT_AVAILABLE;
 }
 
 //=========================================================
@@ -1945,7 +1943,7 @@ Schedule_t slGruntRangeAttack2[] =
 };
 
 Task_t tlGruntThrowBack[] =
-	{
+{
 	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_COWER },
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_GRUNT_GET_PATH_TO_GRENADE, 0 },
@@ -2377,20 +2375,15 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 			else
 			{
 				const bool canDropGrenade = m_hasSpecialAttack1 && CanDropGrenade();
-				if (canDropGrenade)
-				{
-					if( RANDOM_LONG( 0, 1 ) )
-					{
-						return &slGruntTakeCover[0];
-					}
-					else
-					{
-						return &slGruntGrenadeCover[0];
-					}
 
-				}
-				else
+				if (!canDropGrenade || m_hEnemy == 0 || m_hEnemy->pev->movetype == MOVETYPE_FLY ||
+					((m_hEnemy->Center() - pev->origin).Length2D() >= 512) ||
+					AllyMonsterInRange(pev->origin, 256, false))
+				{
 					return &slGruntTakeCover[0];
+				}
+
+				return RANDOM_LONG(0, 1) ? &slGruntGrenadeCover[0] : &slGruntTakeCover[0];
 			}
 		}
 	case SCHED_TAKE_COVER_FROM_BEST_SOUND:
